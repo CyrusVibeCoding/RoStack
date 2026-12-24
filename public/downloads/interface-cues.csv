@@ -1,0 +1,6 @@
+cue,target_duration_ms,playback_priority,design_note
+Confirm,120,medium,Short attack and warmer tail
+Dismiss,110,low,Softer version of confirm with lower pitch
+Invalid action,180,high,Distinct low transient without excessive bass
+New reward,380,high,Two distinct accents with a clean decay
+Tab change,75,low,Soft tick with a repeat cooldown

@@ -1,0 +1,6 @@
+zone,priority,goal,landmark
+Arrival dock,Primary,Guide a player off the boat,Striped sail
+Market lane,Primary,Connect the dock to the central square,Water fountain
+Upper walk,Optional,Provide a view back over the harbor,Clock tower
+Boat shed,Optional,Create a quiet dead end with a reward,Blue spar
+Cliff stairs,Shortcut,Link the market and upper walk,Stone arch

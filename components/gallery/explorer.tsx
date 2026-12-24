@@ -1,0 +1,133 @@
+"use client";
+
+import { useState, type FormEvent, type ReactNode } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import { BadgeCheck, Bookmark, ChevronDown, Download, Search, Sparkles, X } from "lucide-react";
+import { ResourceGrid } from "@/components/resource/resource-card";
+import { useLibrary } from "@/components/ui/library-provider";
+import { categories, categoryFor, difficulties, resourceTypes } from "@/lib/categories";
+import { byCreator, resources } from "@/lib/mock-data";
+
+const sorting = [
+  { value: "recent", label: "Most recent" },
+  { value: "popular", label: "Most popular" },
+  { value: "saved", label: "Most saved" },
+];
+
+function SelectFilter({ label, value, options, change, emphasized = false }: {
+  label: string; value: string; options: { label: string; value: string }[]; change: (value: string) => void; emphasized?: boolean;
+}) {
+  return <label className={"select-filter" + (emphasized || value ? " emphasized" : "")}>
+    <span className="sr-only">{label}</span>
+    <select aria-label={label} value={value} onChange={(event) => change(event.target.value)}>
+      {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+    </select>
+    <ChevronDown size={13} aria-hidden="true" />
+  </label>;
+}
+
+function FilterToggle({ active, change, children }: { active: boolean; change: () => void; children: ReactNode }) {
+  return <button type="button" className="filter-toggle" aria-pressed={active} onClick={change}>{children}</button>;
+}
+
+export function Explorer({ home = false, query = "", category = "all", sort = "recent", saved = false }: {
+  home?: boolean; query?: string; category?: string; sort?: string; saved?: boolean;
+}) {
+  const activeCategory = categoryFor(category).id;
+  const activeSort = sorting.find((option) => option.value === sort)?.value ?? "recent";
+  const filterKey = JSON.stringify([query, activeCategory, activeSort, saved]);
+  return <ExplorerView key={filterKey} home={home} initialCategory={activeCategory}
+    initialQuery={query} initialSaved={saved} initialSort={activeSort} />;
+}
+
+function ExplorerView({ home, initialCategory, initialQuery, initialSaved, initialSort }: {
+  home: boolean; initialCategory: string; initialQuery: string; initialSaved: boolean; initialSort: string;
+}) {
+  const [query, setQuery] = useState(initialQuery);
+  const [category, setCategory] = useState(initialCategory);
+  const [sort, setSort] = useState(initialSort);
+  const [type, setType] = useState("");
+  const [difficulty, setDifficulty] = useState("");
+  const [access, setAccess] = useState("");
+  const [verified, setVerified] = useState(false);
+  const [prompt, setPrompt] = useState(false);
+  const [savedOnly, setSavedOnly] = useState(initialSaved);
+  const [expanded, setExpanded] = useState(false);
+  const { saved, liked } = useLibrary();
+  const reducedMotion = useReducedMotion();
+
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const filtered = resources.filter((item) => {
+    const creator = byCreator(item.creatorId);
+    const text = [item.title, item.description, categoryFor(item.category).label, item.type, creator?.name, ...item.tags].join(" ").toLowerCase();
+    return terms.every((term) => text.includes(term))
+      && (category === "all" || item.category === category)
+      && (!type || item.type === type)
+      && (!difficulty || item.difficulty === difficulty)
+      && (!verified || creator?.verified)
+      && (!prompt || Boolean(item.instructions))
+      && (!savedOnly || saved.includes(item.slug))
+      && (!access || (access === "free" ? item.free : Boolean(item.file)));
+  });
+
+  if (sort === "popular") filtered.sort((a, b) => b.likes + Number(liked.includes(b.slug)) - a.likes - Number(liked.includes(a.slug)));
+  if (sort === "saved") filtered.sort((a, b) => b.saves + Number(saved.includes(b.slug)) - a.saves - Number(saved.includes(a.slug)));
+  const hasFilter = Boolean(terms.length || category !== "all" || type || difficulty || access || verified || prompt || savedOnly);
+  const visible = home && !expanded && !hasFilter ? filtered.slice(0, 10) : filtered;
+
+  function reset() {
+    setQuery(""); setCategory("all"); setSort("recent"); setType(""); setDifficulty(""); setAccess("");
+    setVerified(false); setPrompt(false); setSavedOnly(false); setExpanded(false);
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    document.getElementById("resource-results")?.scrollIntoView({ behavior: reducedMotion ? "instant" : "smooth" });
+  }
+
+  return <>
+    <section className="hero">
+      <div className="wrap">
+        <motion.div className="hero-copy" initial={reducedMotion ? false : { y: 6 }} animate={{ y: 0 }} transition={{ duration: 0.3, ease: "easeOut" }}>
+          <p className="eyebrow">THE ROBLOX DEVELOPER RESOURCE LIBRARY</p>
+          <h1>{home ? "Everything you need to build better." : "Explore resources"}</h1>
+          <p className="hero-description">Discover high-quality Roblox development resources, visual inspiration and tools shared by creators.</p>
+        </motion.div>
+        <form className="hero-search" role="search" onSubmit={submit}>
+          <button type="submit" aria-label="Submit resource search"><Search size={20} /></button>
+          <input aria-label="Search resources" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search resources, designs, animations..." />
+          {query ? <button className="clear-search" type="button" aria-label="Clear search" onClick={() => setQuery("")}><X size={16} /></button> : <kbd><span>Ctrl</span><span>K</span></kbd>}
+        </form>
+        <div className="categories-track" aria-label="Resource categories">
+          <div className="category-pills">
+            {categories.map(({ id, label, icon: Icon }) => <button key={id} type="button" className="category-pill" aria-pressed={category === id} onClick={() => setCategory(id)}>
+              <Icon size={14} strokeWidth={1.75} /> {label}
+            </button>)}
+          </div>
+        </div>
+      </div>
+    </section>
+    <section className="wrap results-section" id="resource-results" aria-label="Resource gallery">
+      <div className="filter-toolbar" aria-label="Filter resources">
+        <SelectFilter label="Sort resources" value={sort} options={sorting} change={setSort} emphasized />
+        <span className="toolbar-divider" aria-hidden="true" />
+        <FilterToggle active={verified} change={() => setVerified(!verified)}><BadgeCheck size={15} /> Verified creators</FilterToggle>
+        <SelectFilter label="Resource type" value={type} options={[{ label: "Resource type", value: "" }, ...resourceTypes.map((value) => ({ label: value, value }))]} change={setType} />
+        <SelectFilter label="Difficulty" value={difficulty} options={[{ label: "Difficulty", value: "" }, ...difficulties.map((value) => ({ label: value, value }))]} change={setDifficulty} />
+        <SelectFilter label="Free or downloadable" value={access} options={[{ label: "Free / downloadable", value: "" }, { label: "Free resources", value: "free" }, { label: "Downloadable", value: "download" }]} change={setAccess} />
+        <FilterToggle active={prompt} change={() => setPrompt(!prompt)}><Sparkles size={14} /> AI prompt available</FilterToggle>
+      </div>
+      <div className="results-heading">
+        <div className="result-count" aria-live="polite"><strong>{filtered.length}</strong> {filtered.length === 1 ? "resource" : "resources"}{hasFilter && <button type="button" onClick={reset} className="clear-filters">Clear filters <X size={12} /></button>}</div>
+        <FilterToggle active={savedOnly} change={() => setSavedOnly(!savedOnly)}><Bookmark size={14} /> Saved{savedOnly && <span>{saved.length}</span>}</FilterToggle>
+      </div>
+      {visible.length ? <ResourceGrid items={visible} eager /> : <div className="empty-state">
+        {savedOnly ? <Bookmark size={27} /> : <Search size={27} />}
+        <h2>{savedOnly && !saved.length ? "Your saved resources will appear here" : "No resources found"}</h2>
+        <p>{savedOnly && !saved.length ? "Bookmark resources to come back to them later." : "Try another search or update your filters."}</p>
+        <button className="button" onClick={reset}>Browse all resources</button>
+      </div>}
+      {visible.length < filtered.length && <div className="load-more"><button className="button" type="button" onClick={() => setExpanded(true)}>Show all {filtered.length} resources <ChevronDown size={15} /></button></div>}
+    </section>
+  </>;
+}
