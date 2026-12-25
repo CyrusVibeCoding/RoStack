@@ -10,7 +10,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const { slug } = await params;
   const admin = storageAdmin();
   const { data: entry, error } = await admin.from("resources")
-    .select("id,creator_id,demo_download,creators!inner(is_demo),resource_files(kind,object_path,original_name)")
+    .select("id,creator_id,demo_download,creators!resources_creator_id_fkey!inner(is_demo),resource_files!resource_files_resource_id_fkey(kind,object_path,original_name)")
     .eq("status", "published").eq("slug", slug).maybeSingle();
   if (error) return new Response(null, { status: 503 });
   if (!entry) return new Response(null, { status: 404 });

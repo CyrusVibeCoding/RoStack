@@ -96,7 +96,7 @@ export async function publishSubmission(draft: string): Promise<{ slug?: string;
   if (!user || typeof draft !== "string" || !uuidPattern.test(draft)) return { error: "Sign in to publish a resource." };
   try {
     const admin = storageAdmin();
-    const { data: resource, error } = await admin.from("resources").select("status,slug,resource_files(kind,object_path)")
+    const { data: resource, error } = await admin.from("resources").select("status,slug,resource_files!resource_files_resource_id_fkey(kind,object_path)")
       .eq("id", draft).eq("creator_id", user.id).maybeSingle();
     if (error || !resource || resource.status === "hidden") return { error: "This draft is unavailable." };
     if (resource.status === "published") return { slug: resource.slug };

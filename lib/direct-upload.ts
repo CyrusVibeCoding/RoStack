@@ -6,7 +6,9 @@ import type { UploadTarget } from "./submission";
 export async function uploadAttachment(file: File, target: UploadTarget) {
   const client = browserSupabase();
   if (file.size <= 6 * 1024 * 1024) {
-    const { error } = await client.storage.from(target.bucket).upload(target.path, file, { contentType: target.mime });
+    const { error } = await client.storage.from(target.bucket).upload(target.path, await file.arrayBuffer(), {
+      contentType: target.mime, cacheControl: "0",
+    });
     if (error && !["409", "Duplicate", "ResourceAlreadyExists"].includes(String(error.statusCode))) throw error;
     return;
   }

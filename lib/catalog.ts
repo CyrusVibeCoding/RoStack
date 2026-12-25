@@ -3,7 +3,7 @@ import type { Creator, Resource, Comment, Library } from "./catalog-types";
 import { serverSupabase } from "./supabase/server";
 
 const creatorFields = "id,username,name,bio,discipline,avatar,verified,is_demo,followers,following";
-const resourceFields = `id,slug,title,description,category,type,difficulty,tags,prompt,credits,likes,saves,views,free,published_at,demo_image,demo_download,creators!inner(${creatorFields}),resource_files(id,kind,position)` as const;
+const resourceFields = `id,slug,title,description,category,type,difficulty,tags,prompt,credits,likes,saves,views,free,published_at,demo_image,demo_download,creators!resources_creator_id_fkey!inner(${creatorFields}),resource_files!resource_files_resource_id_fkey(id,kind,position)` as const;
 
 type CreatorRow = Omit<Creator, "uuid" | "id" | "demo"> & { id: string; username: string; is_demo: boolean };
 type ResourceRow = Omit<Resource, "creator" | "uploaded" | "image" | "images" | "videos" | "file"> & {
@@ -93,7 +93,7 @@ export async function getComments(resource: string): Promise<Comment[]> {
   if (!client) return [];
   const result: Comment[] = [];
   for (let offset = 0;; offset += 100) {
-    const { data, error } = await client.from("resource_comments").select("id,user_id,body,creators!inner(username,name)")
+    const { data, error } = await client.from("resource_comments").select("id,user_id,body,creators!resource_comments_user_id_fkey!inner(username,name)")
       .eq("resource_id", resource).order("created_at").order("id").range(offset, offset + 99);
     if (error) throw new Error("Could not load comments.", { cause: error });
     const rows = data as unknown as { id: string; user_id: string; body: string; creators: { username: string; name: string } }[];

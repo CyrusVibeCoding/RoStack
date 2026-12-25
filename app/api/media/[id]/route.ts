@@ -7,7 +7,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (!uuidPattern.test(id)) return new Response(null, { status: 404 });
   const admin = storageAdmin();
   const { data: file, error } = await admin.from("resource_files")
-    .select("kind,object_path,resources!inner(status,creator_id,id)")
+    .select("kind,object_path,resources!resource_files_resource_id_fkey!inner(status,creator_id,id)")
     .eq("id", id).in("kind", ["images", "videos"]).eq("resources.status", "published").maybeSingle();
   if (error) return new Response(null, { status: 503 });
   const resource = file?.resources as unknown as { id: string; creator_id: string } | undefined;

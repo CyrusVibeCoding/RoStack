@@ -15,7 +15,7 @@ export default async function Moderation({ searchParams }: { searchParams: Promi
   const params = await searchParams;
   const slug = typeof params.resource === "string" && /^[a-z0-9][a-z0-9-]{2,110}$/.test(params.resource) ? params.resource : null;
   const [queue, hidden, selected] = await Promise.all([
-    client.from("resource_reports").select("id,resource_id,reason,details,created_at,resources(id,slug,title,status)")
+    client.from("resource_reports").select("id,resource_id,reason,details,created_at,resources!resource_reports_resource_id_fkey(id,slug,title,status)")
       .eq("status", "open").order("created_at").limit(100),
     client.from("resources").select("id,slug,title,status").eq("status", "hidden").order("published_at", { ascending: false }).limit(100),
     slug ? client.from("resources").select("id,slug,title,status").eq("slug", slug).neq("status", "draft").maybeSingle() : null,
