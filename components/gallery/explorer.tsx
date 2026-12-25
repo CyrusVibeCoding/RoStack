@@ -3,6 +3,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { BadgeCheck, Bookmark, ChevronDown, Download, Search, Sparkles, X } from "lucide-react";
+import { IconWall } from "@/components/gallery/icon-wall";
 import { ResourceGrid } from "@/components/resource/resource-card";
 import { useLibrary } from "@/components/ui/library-provider";
 import { categories, categoryFor, difficulties, resourceTypes } from "@/lib/categories";
@@ -30,18 +31,18 @@ function FilterToggle({ active, change, children }: { active: boolean; change: (
   return <button type="button" className="filter-toggle" aria-pressed={active} onClick={change}>{children}</button>;
 }
 
-export function Explorer({ home = false, query = "", category = "all", sort = "recent", saved = false, resources }: {
-  home?: boolean; query?: string; category?: string; sort?: string; saved?: boolean; resources: Resource[];
+export function Explorer({ home = false, query = "", category = "all", sort = "recent", saved = false, resources, icons = [] }: {
+  home?: boolean; query?: string; category?: string; sort?: string; saved?: boolean; resources: Resource[]; icons?: string[];
 }) {
   const activeCategory = categoryFor(category).id;
   const activeSort = sorting.find((option) => option.value === sort)?.value ?? "recent";
   const filterKey = JSON.stringify([query, activeCategory, activeSort, saved]);
-  return <ExplorerView key={filterKey} resources={resources} home={home} initialCategory={activeCategory}
+  return <ExplorerView key={filterKey} icons={icons} resources={resources} home={home} initialCategory={activeCategory}
     initialQuery={query} initialSaved={saved} initialSort={activeSort} />;
 }
 
-function ExplorerView({ home, initialCategory, initialQuery, initialSaved, initialSort, resources }: {
-  resources: Resource[]; home: boolean; initialCategory: string; initialQuery: string; initialSaved: boolean; initialSort: string;
+function ExplorerView({ home, initialCategory, initialQuery, initialSaved, initialSort, resources, icons }: {
+  resources: Resource[]; icons: string[]; home: boolean; initialCategory: string; initialQuery: string; initialSaved: boolean; initialSort: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory);
@@ -87,6 +88,7 @@ function ExplorerView({ home, initialCategory, initialQuery, initialSaved, initi
 
   return <>
     <section className="hero">
+      <IconWall icons={icons} />
       <div className="wrap">
         <motion.div className="hero-copy" initial={reducedMotion ? false : { y: 6 }} animate={{ y: 0 }} transition={{ duration: 0.3, ease: "easeOut" }}>
           <p className="eyebrow">THE ROBLOX DEVELOPER RESOURCE LIBRARY</p>
