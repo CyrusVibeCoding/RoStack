@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Box, LayoutGrid, Mountain, Sparkles } from "lucide-react";
+import { Gamepad2, LayoutGrid, Mountain, Sparkles } from "lucide-react";
 import { Brand } from "@/components/ui/brand";
 import { Parallax } from "./parallax";
 import styles from "./coming-soon.module.css";
@@ -10,12 +10,12 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#080808" };
 
-// Category artwork from the demo catalog. Labels name categories, not published resources.
+// Game screenshots. Labels name categories, not published resources. Phones show only the middle two.
 const cards = [
-  { label: "UI design", image: "rpg-inventory-ui-kit", Icon: LayoutGrid },
-  { label: "VFX", image: "plasma-orb-particles", Icon: Sparkles },
-  { label: "Maps", image: "maple-temple-district", Icon: Mountain },
-  { label: "Models", image: "outpost-prop-pack", Icon: Box },
+  { label: "Maps", image: "canyon", Icon: Mountain },
+  { label: "UI design", image: "welcome", Icon: LayoutGrid },
+  { label: "VFX", image: "dragon", Icon: Sparkles },
+  { label: "Game systems", image: "throw", Icon: Gamepad2 },
 ];
 
 const slabs = [240, 170, 100]; // bottom first, so upper layers paint over lower ones
@@ -52,7 +52,7 @@ export default async function ComingSoonPage({ searchParams }: { searchParams: P
       {cards.map(({ label, image, Icon }) => <div key={label} className={styles.slot}>
         <div className={styles.emerge}>
           <figure className={styles.card}>
-            <img src={`/previews/${image}.webp`} alt="" />
+            <img src={`/previews/coming-soon-${image}.jpg`} alt="" />
             <figcaption><Icon size={14} />{label}</figcaption>
           </figure>
         </div>
