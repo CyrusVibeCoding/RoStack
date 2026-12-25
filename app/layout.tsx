@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { GeistSans } from "geist/font/sans";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Header } from "@/components/navigation/header";
 import { Footer } from "@/components/navigation/footer";
 import { LibraryProvider } from "@/components/ui/library-provider";
@@ -16,6 +17,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <body>
       <a className="skip-link" href="#main-content">Skip to content</a>
       <LibraryProvider><Header /><main id="main-content">{children}</main><Footer /></LibraryProvider>
+      <SpeedInsights />
     </body>
   </html>;
 }
