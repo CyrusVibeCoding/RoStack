@@ -5,22 +5,22 @@ import Link from "next/link";
 import { Bookmark, Eye, Heart } from "lucide-react";
 import { Avatar, Verified } from "@/components/creators/avatar";
 import { useLibrary } from "@/components/ui/library-provider";
-import { byCreator, type Resource } from "@/lib/mock-data";
+import type { Resource } from "@/lib/catalog-types";
 import { categoryFor } from "@/lib/categories";
 import { compactCount } from "@/lib/utils";
 
 export function ResourceCard({ resource, eager = false }: { resource: Resource; eager?: boolean }) {
   const { saved, liked, toggle } = useLibrary();
-  const creator = byCreator(resource.creatorId);
+  const creator = resource.creator;
   const category = categoryFor(resource.category);
-  const isSaved = saved.includes(resource.slug);
-  const isLiked = liked.includes(resource.slug);
+  const isSaved = saved.includes(resource.id);
+  const isLiked = liked.includes(resource.id);
 
   return <article className="resource-card">
     <Link href={"/resource/" + resource.slug} className="resource-preview" tabIndex={-1} aria-hidden="true">
       <Image src={resource.image} alt="" fill sizes="(max-width: 350px) 90vw, (max-width: 639px) 48vw, (max-width: 1119px) 32vw, 230px" loading={eager ? "eager" : "lazy"} />
     </Link>
-    <button className="save-button" type="button" aria-pressed={isSaved} onClick={() => toggle("saved", resource.slug)} aria-label={(isSaved ? "Unsave " : "Save ") + resource.title}>
+    <button className="save-button" type="button" aria-pressed={isSaved} onClick={() => toggle("saved", resource.id)} aria-label={(isSaved ? "Unsave " : "Save ") + resource.title}>
       <Bookmark size={15} fill={isSaved ? "currentColor" : "none"} />
     </button>
     <div className="resource-body">
@@ -32,8 +32,8 @@ export function ResourceCard({ resource, eager = false }: { resource: Resource; 
     <div className="resource-footer">
       <span className="resource-category" title={category.label}>{category.label}</span>
       <span className="card-stats">
-        <button type="button" aria-pressed={isLiked} aria-label={(isLiked ? "Unlike " : "Like ") + resource.title} onClick={() => toggle("liked", resource.slug)}>
-          <Heart size={13} fill={isLiked ? "currentColor" : "none"} /> {compactCount(resource.likes + Number(isLiked))}
+        <button type="button" aria-pressed={isLiked} aria-label={(isLiked ? "Unlike " : "Like ") + resource.title} onClick={() => toggle("liked", resource.id)}>
+          <Heart size={13} fill={isLiked ? "currentColor" : "none"} /> {compactCount(resource.likes)}
         </button>
         <span aria-label={resource.views + " views"}><Eye size={14} /> {compactCount(resource.views)}</span>
       </span>

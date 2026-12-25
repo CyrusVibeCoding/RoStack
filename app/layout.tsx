@@ -4,6 +4,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Header } from "@/components/navigation/header";
 import { Footer } from "@/components/navigation/footer";
 import { LibraryProvider } from "@/components/ui/library-provider";
+import { accountContext, getLibrary, getResources } from "@/lib/catalog";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,11 +13,13 @@ export const metadata: Metadata = {
   openGraph: { title: "RoStack", description: "Everything you need to build better.", type: "website" },
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const [{ user }, library, resources] = await Promise.all([accountContext(), getLibrary(), getResources()]);
+  const suggestions = resources.map(({ slug, title, category, tags }) => ({ slug, title, category, tags }));
   return <html lang="en" data-theme="dark" className={GeistSans.variable} suppressHydrationWarning>
     <body>
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <LibraryProvider><Header /><main id="main-content">{children}</main><Footer /></LibraryProvider>
+      <LibraryProvider key={user?.id ?? "guest"} userId={user?.id ?? null} initial={library}><Header authenticated={Boolean(user)} resources={suggestions} /><main id="main-content">{children}</main><Footer /></LibraryProvider>
       <SpeedInsights />
     </body>
   </html>;

@@ -6,7 +6,7 @@ import { BadgeCheck, Bookmark, ChevronDown, Download, Search, Sparkles, X } from
 import { ResourceGrid } from "@/components/resource/resource-card";
 import { useLibrary } from "@/components/ui/library-provider";
 import { categories, categoryFor, difficulties, resourceTypes } from "@/lib/categories";
-import { byCreator, resources } from "@/lib/mock-data";
+import type { Resource } from "@/lib/catalog-types";
 
 const sorting = [
   { value: "recent", label: "Most recent" },
@@ -30,18 +30,18 @@ function FilterToggle({ active, change, children }: { active: boolean; change: (
   return <button type="button" className="filter-toggle" aria-pressed={active} onClick={change}>{children}</button>;
 }
 
-export function Explorer({ home = false, query = "", category = "all", sort = "recent", saved = false }: {
-  home?: boolean; query?: string; category?: string; sort?: string; saved?: boolean;
+export function Explorer({ home = false, query = "", category = "all", sort = "recent", saved = false, resources }: {
+  home?: boolean; query?: string; category?: string; sort?: string; saved?: boolean; resources: Resource[];
 }) {
   const activeCategory = categoryFor(category).id;
   const activeSort = sorting.find((option) => option.value === sort)?.value ?? "recent";
   const filterKey = JSON.stringify([query, activeCategory, activeSort, saved]);
-  return <ExplorerView key={filterKey} home={home} initialCategory={activeCategory}
+  return <ExplorerView key={filterKey} resources={resources} home={home} initialCategory={activeCategory}
     initialQuery={query} initialSaved={saved} initialSort={activeSort} />;
 }
 
-function ExplorerView({ home, initialCategory, initialQuery, initialSaved, initialSort }: {
-  home: boolean; initialCategory: string; initialQuery: string; initialSaved: boolean; initialSort: string;
+function ExplorerView({ home, initialCategory, initialQuery, initialSaved, initialSort, resources }: {
+  resources: Resource[]; home: boolean; initialCategory: string; initialQuery: string; initialSaved: boolean; initialSort: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory);
@@ -53,25 +53,25 @@ function ExplorerView({ home, initialCategory, initialQuery, initialSaved, initi
   const [prompt, setPrompt] = useState(false);
   const [savedOnly, setSavedOnly] = useState(initialSaved);
   const [expanded, setExpanded] = useState(false);
-  const { saved, liked } = useLibrary();
+  const { saved } = useLibrary();
   const reducedMotion = useReducedMotion();
 
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const filtered = resources.filter((item) => {
-    const creator = byCreator(item.creatorId);
+    const creator = item.creator;
     const text = [item.title, item.description, categoryFor(item.category).label, item.type, creator?.name, ...item.tags].join(" ").toLowerCase();
     return terms.every((term) => text.includes(term))
       && (category === "all" || item.category === category)
       && (!type || item.type === type)
       && (!difficulty || item.difficulty === difficulty)
       && (!verified || creator?.verified)
-      && (!prompt || Boolean(item.instructions))
-      && (!savedOnly || saved.includes(item.slug))
+      && (!prompt || Boolean(item.prompt))
+      && (!savedOnly || saved.includes(item.id))
       && (!access || (access === "free" ? item.free : Boolean(item.file)));
   });
 
-  if (sort === "popular") filtered.sort((a, b) => b.likes + Number(liked.includes(b.slug)) - a.likes - Number(liked.includes(a.slug)));
-  if (sort === "saved") filtered.sort((a, b) => b.saves + Number(saved.includes(b.slug)) - a.saves - Number(saved.includes(a.slug)));
+  if (sort === "popular") filtered.sort((a, b) => b.likes - a.likes);
+  if (sort === "saved") filtered.sort((a, b) => b.saves - a.saves);
   const hasFilter = Boolean(terms.length || category !== "all" || type || difficulty || access || verified || prompt || savedOnly);
   const visible = home && !expanded && !hasFilter ? filtered.slice(0, 10) : filtered;
 

@@ -1,77 +1,73 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { setSocial } from "@/app/library-actions";
+import type { Collection, Library } from "@/lib/catalog-types";
 
 type Theme = "dark" | "light";
-type Collection = "saved" | "liked" | "following";
-type Comment = { id: string; author: string; text: string };
-type Library = Record<Collection, string[]> & {
-  theme: Theme;
-  username: string;
-  comments: Record<string, Comment[]>;
-};
 type LibraryContext = Library & {
+  userId: string | null;
+  theme: Theme;
   toggle: (collection: Collection, id: string) => void;
   toggleTheme: () => void;
-  setUsername: (name: string) => void;
-  addComment: (slug: string, text: string) => void;
 };
-
-const defaults: Library = { saved: [], liked: [], following: [], theme: "dark", username: "", comments: {} };
-const storageKey = "rostack-library-v1";
 const Context = createContext<LibraryContext | null>(null);
 
-export function LibraryProvider({ children }: { children: ReactNode }) {
-  const [library, setLibrary] = useState(defaults);
-  const [ready, setReady] = useState(false);
+export function LibraryProvider({ children, initial, userId }: { children: ReactNode; initial: Library; userId: string | null }) {
+  const router = useRouter();
+  const [theme, setTheme] = useState<Theme>("dark");
+  const [status, setStatus] = useState("");
+  const pending = useRef(new Set<string>());
 
   useEffect(() => {
     try {
-      const stored = localStorage.getItem(storageKey);
-      if (stored) setLibrary({ ...defaults, ...JSON.parse(stored) });
+      const previous = localStorage.getItem("rostack-theme");
+      const legacy = JSON.parse(localStorage.getItem("rostack-library-v1") ?? "{}").theme;
+      if ((previous ?? legacy) === "light") {
+        setTheme("light");
+        document.documentElement.dataset.theme = "light";
+      }
     } catch {
-      // The library remains usable with in-memory state.
+      // The theme can still be changed during this visit.
     }
-    setReady(true);
   }, []);
 
-  useEffect(() => {
-    if (!ready) return;
-    document.documentElement.dataset.theme = library.theme;
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(library));
-    } catch {
-      // Storage can be unavailable in private browsing.
-    }
-  }, [ready, library]);
-
-  const toggle = useCallback((collection: Collection, id: string) => setLibrary((current) => ({
-    ...current,
-    [collection]: current[collection].includes(id)
-      ? current[collection].filter((item) => item !== id)
-      : [...current[collection], id],
-  })), []);
-
-  function addComment(slug: string, text: string) {
-    const id = crypto.randomUUID();
-    setLibrary((current) => ({
-      ...current,
-      comments: {
-        ...current.comments,
-        [slug]: [...(current.comments[slug] ?? []), { id, text, author: current.username || "Guest developer" }],
-      },
-    }));
+  function toggleTheme() {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("rostack-theme", next); } catch { /* Browser storage is optional. */ }
   }
 
-  return <Context.Provider value={{
-    ...library, toggle, addComment,
-    toggleTheme: () => setLibrary((current) => ({ ...current, theme: current.theme === "dark" ? "light" : "dark" })),
-    setUsername: (username) => setLibrary((current) => ({ ...current, username })),
-  }}>{children}</Context.Provider>;
+  async function toggle(collection: Collection, id: string) {
+    if (!userId) {
+      router.push("/auth/login");
+      return;
+    }
+    const key = collection + ":" + id;
+    if (pending.current.has(key)) return;
+    pending.current.add(key);
+    setStatus("");
+    try {
+      const error = await setSocial(collection, id, !initial[collection].includes(id));
+      if (error) setStatus(error);
+      else router.refresh();
+    } catch {
+      setStatus("Could not update your library. Try again.");
+    } finally {
+      pending.current.delete(key);
+    }
+  }
+
+  return <Context.Provider value={{ ...initial, userId, theme, toggle, toggleTheme }}>
+    {status && <div className="wrap field-error" role="alert">{status} <button type="button" onClick={() => setStatus("")}>Dismiss</button></div>}
+    {children}
+  </Context.Provider>;
 }
 
 export function useLibrary() {
   const context = useContext(Context);
-  if (!context) throw new Error("LibraryProvider is required");
+  if (!context) throw new Error("LibraryProvider required");
   return context;
 }

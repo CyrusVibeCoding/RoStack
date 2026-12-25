@@ -1,0 +1,20 @@
+import { NextResponse } from "next/server";
+import { storageAdmin } from "@/lib/supabase/admin";
+import { uuidPattern } from "@/lib/identifiers";
+
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!uuidPattern.test(id)) return new Response(null, { status: 404 });
+  const admin = storageAdmin();
+  const { data: file, error } = await admin.from("resource_files")
+    .select("kind,object_path,resources!inner(status,creator_id,id)")
+    .eq("id", id).in("kind", ["images", "videos"]).eq("resources.status", "published").maybeSingle();
+  if (error) return new Response(null, { status: 503 });
+  const resource = file?.resources as unknown as { id: string; creator_id: string } | undefined;
+  if (!file || !resource || !file.object_path.startsWith(`${resource.creator_id}/${resource.id}/`)) {
+    return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+  }
+  const { data } = await admin.storage.from("rostack-" + file.kind).createSignedUrl(file.object_path, 300);
+  return data ? NextResponse.redirect(data.signedUrl, { headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } })
+    : new Response(null, { status: 404 });
+}

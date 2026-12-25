@@ -1,9 +1,15 @@
 import Image from "next/image";
-import { BadgeCheck } from "lucide-react";
-import type { Creator } from "@/lib/mock-data";
+import { BadgeCheck, UserRound } from "lucide-react";
+import type { Creator } from "@/lib/catalog-types";
 
 export function Avatar({ creator, size = 26 }: { creator: Creator; size?: number }) {
-  return <Image className="avatar" src={"/avatars/" + creator.id + ".webp"} alt="" width={size} height={size} />;
+  const avatar = creator.avatar;
+  if (avatar && (avatar.startsWith("/avatars/") || avatar.startsWith("https://"))) {
+    return <Image className="avatar" src={avatar} alt="" width={size} height={size} referrerPolicy="no-referrer" unoptimized />;
+  }
+  return <span className="avatar avatar-placeholder" style={{ width: size, height: size }} aria-hidden="true">
+    <UserRound size={Math.max(12, size / 2)} />
+  </span>;
 }
 
 export function Verified() {
