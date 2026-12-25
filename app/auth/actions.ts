@@ -36,7 +36,7 @@ export async function submitAuth(mode: string, _previous: State, data: FormData)
       httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production",
       ...(remember ? { maxAge: 60 * 60 * 24 * 365 } : {}),
     });
-    redirect("/account");
+    redirect("/dashboard");
   }
 
   if (mode === "update") {

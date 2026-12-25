@@ -51,7 +51,7 @@ export function Header({ authenticated = false, resources }: { authenticated?: b
     : resources.slice(0, 4);
 
   const navLinks = <>
-    <Link href="/explore" aria-current={pathname === "/" || pathname === "/explore" ? "page" : undefined} onClick={closeMenus}>Explore</Link>
+    <Link href="/explore" aria-current={pathname === "/dashboard" || pathname === "/explore" ? "page" : undefined} onClick={closeMenus}>Explore</Link>
     <button className="nav-categories" aria-expanded={categoryOpen} aria-controls="nav-category-list" onClick={() => setCategoryOpen(!categoryOpen)}>Categories <ChevronDown size={13} /></button>
     <Link href="/creators" aria-current={pathname.startsWith("/creators") ? "page" : undefined} onClick={closeMenus}>Creators</Link>
     <Link href="/community" aria-current={pathname === "/community" ? "page" : undefined} onClick={closeMenus}>Community</Link>
@@ -59,7 +59,7 @@ export function Header({ authenticated = false, resources }: { authenticated?: b
 
   return <header className="site-header">
     <div className="wrap nav-row">
-      <Brand />
+      <Brand href="/dashboard" />
       <nav className="nav-links" aria-label="Main navigation">{navLinks}</nav>
       <div className="nav-actions">
         <button className="icon-button" aria-label="Search resources" onClick={() => setDialog("search")}><Search size={17} /></button>
