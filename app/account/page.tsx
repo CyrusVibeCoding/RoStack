@@ -3,6 +3,9 @@ import { redirect } from "next/navigation";
 import { accountContext } from "@/lib/catalog";
 import { signOut } from "@/app/auth/actions";
 import { saveProfile } from "./actions";
+import { RobloxConnection } from "@/components/account/roblox-connection";
+import { getLinkedRobloxAccount } from "@/lib/roblox-account";
+import { robloxOAuthConfig } from "@/lib/roblox-oauth";
 
 const messages: Record<string, string> = {
   saved: "Profile saved.",
@@ -10,16 +13,23 @@ const messages: Record<string, string> = {
   invalid: "Check your profile fields and try again.",
   "save-failed": "Your profile could not be saved.",
   "signout-failed": "Sign-out failed. Try again.",
+  "roblox-linked": "Roblox account connected.",
+  "roblox-unlinked": "Roblox account disconnected.",
+  "roblox-cancelled": "Roblox connection was cancelled.",
+  "roblox-taken": "That Roblox account is already linked to another RoStack account.",
+  "roblox-failed": "Roblox connection failed. Try again.",
+  "roblox-unavailable": "Roblox linking is not configured yet.",
 };
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const { client, user } = await accountContext();
   if (!client || !user) redirect("/auth/login");
-  const [profileResult, permissions, uploads] = await Promise.all([
+  const [profileResult, permissions, uploads, robloxAccount] = await Promise.all([
     client.from("profiles").select("username,display_name,discipline,biography,roblox_username,avatar_url,onboarding_complete")
       .eq("user_id", user.id).maybeSingle(),
     client.rpc("rostack_is_admin"),
     client.from("resources").select("slug,title,status").eq("creator_id", user.id).neq("status", "draft").order("published_at", { ascending: false }),
+    getLinkedRobloxAccount(),
   ]);
   const profile = profileResult.data;
   const status = (await searchParams).status;
@@ -45,6 +55,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       {permissions.data === true && <Link className="text-link" href="/account/moderation">Moderation queue</Link>}
       <form action={signOut}><button className="button">Sign out</button></form>
     </section>
+    <RobloxConnection account={robloxAccount} configured={robloxOAuthConfig() !== null} />
     {!!uploads.data?.length && <section className="content-panel">
       <h2>Your resources</h2>
       <ul className="activity-list">{uploads.data.map((item) => <li key={item.slug}>

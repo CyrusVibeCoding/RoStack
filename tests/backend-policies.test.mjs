@@ -133,5 +133,20 @@ await sql(`delete from public.resource_likes where resource_id='${ids.draft}'; d
 assert.equal(await count("public.resources where id = '" + ids.draft + "' and likes=0"), 1);
 assert.equal(await count("public.creators where id = '" + ids.alice + "' and followers=0"), 1);
 
+await role("service_role");
+await sql(`insert into public.roblox_accounts (user_id, roblox_user_id, username, display_name) values ('${ids.alice}', 1516563360, 'alicebuilds', 'Alice');`);
+await rejects(`insert into public.roblox_accounts (user_id, roblox_user_id, username, display_name) values ('${ids.bob}', 1516563360, 'alicebuilds', 'Alice');`, /duplicate key/i);
+await role("anon");
+await rejects("select * from public.roblox_accounts");
+await account("bob");
+assert.equal(await count("public.roblox_accounts"), 0);
+await rejects(`insert into public.roblox_accounts (user_id, roblox_user_id, username, display_name) values ('${ids.bob}', 42, 'bob', 'Bob');`);
+await rejects(`update public.roblox_accounts set username='spoofed' where user_id='${ids.bob}';`);
+await sql(`delete from public.roblox_accounts where user_id='${ids.alice}';`);
+await account("alice");
+assert.equal(await count("public.roblox_accounts"), 1);
+await sql("delete from public.roblox_accounts;");
+assert.equal(await count("public.roblox_accounts"), 0);
+
 console.log("Passed catalog import, account isolation, storage ownership, publishing, social state, reports and moderation.");
 await db.close();

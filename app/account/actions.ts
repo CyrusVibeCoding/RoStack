@@ -36,6 +36,13 @@ export async function saveProfile(form: FormData) {
   redirect("/account?status=saved");
 }
 
+export async function disconnectRoblox() {
+  const { client, user } = await accountContext();
+  if (!client || !user) redirect("/auth/login");
+  const { error } = await client.from("roblox_accounts").delete().eq("user_id", user.id);
+  redirect(error ? "/account?status=roblox-failed" : "/account?status=roblox-unlinked");
+}
+
 function isAvatarUrl(value: string) {
   try {
     const url = new URL(value);
