@@ -30,7 +30,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return <html lang="en" data-theme="dark" className={GeistSans.variable} suppressHydrationWarning>
     <body>
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <LibraryProvider key={user?.id ?? "guest"} userId={user?.id ?? null} initial={library}><Header authenticated={Boolean(user)} resources={suggestions} /><main id="main-content">{children}</main><Footer /></LibraryProvider>
+      <LibraryProvider key={user?.id ?? "guest"} userId={user?.id ?? null} initial={library}><Header authenticated={Boolean(user)} resources={suggestions} /><main id="main-content">{children}</main><Footer authenticated={Boolean(user)} /></LibraryProvider>
       <SpeedInsights />
     </body>
   </html>;
