@@ -92,8 +92,8 @@ h1, h2, h3, p { margin: 0; }
 .nav-links > a:hover, .nav-links > a[aria-current], .nav-categories:hover, .nav-categories[aria-expanded="true"] { color: var(--fg); }
 .nav-links > a[aria-current]::after { content: ""; position: absolute; inset: auto 1px -1px; height: 1px; background: var(--fg); opacity: .72; }
 .nav-actions { display: flex; gap: 5px; align-items: center; justify-self: end; }
-.button.nav-dashboard { min-width: 117px; min-height: 30px; margin-inline-start: 2px; padding-inline: 9px; gap: 6px; border-color: transparent; border-radius: 6px; background: #969696; color: #080808; font-size: 14px; }
-.button.nav-dashboard:hover { background: #b3b3b3; }
+.button.nav-dashboard { min-width: 117px; min-height: 30px; margin-inline-start: 2px; padding-inline: 9px; gap: 6px; border-color: transparent; border-radius: 6px; background: #fff; color: #080808; font-size: 14px; }
+.button.nav-dashboard:hover { background: #eaeaea; }
 .nav-dashboard-icon { width: 20px; text-align: center; font-size: 18px; line-height: 1; }
 [data-theme="light"] .button.nav-dashboard { background: var(--solid); color: var(--solid-fg); }
 [data-theme="light"] .button.nav-dashboard:hover { background: var(--solid-hover); }
