@@ -58,9 +58,18 @@ export function Header({ authenticated = false, resources }: { authenticated?: b
     <Link href="/community" aria-current={pathname === "/community" ? "page" : undefined} onClick={closeMenus}>Community</Link>
   </>;
 
-  return <header className="site-header">
-    <div className="wrap nav-row">
-      <Brand href="/dashboard" />
+  return <header className={"site-header" + (pathname === "/dashboard" ? " dash-header" : "")}>
+    {pathname === "/dashboard" ? <div className="dash-topbar">
+      <Brand href="/home" />
+      <button type="button" className="dash-search" aria-haspopup="dialog" onClick={() => setDialog("search")}>
+        <Search size={16} aria-hidden="true" /><span>Search games, tools, or /skills...</span><kbd>Ctrl K</kbd>
+      </button>
+      <div className="dash-topbar-end">
+        <button type="button" className="icon-button" aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={toggleTheme}>{theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}</button>
+        <button type="button" className="icon-button" aria-label="Notifications" aria-haspopup="dialog" onClick={() => setDialog("notifications")}><Bell size={16} /></button>
+      </div>
+    </div> : <div className="wrap nav-row">
+      <Brand href="/home" />
       <nav className="nav-links" aria-label="Main navigation">{navLinks}</nav>
       <div className="nav-actions">
         <a className="icon-button" href={discordInvite} target="_blank" rel="noopener noreferrer" aria-label="Join the RoStack Discord">
@@ -85,7 +94,7 @@ export function Header({ authenticated = false, resources }: { authenticated?: b
           {categories.map(({ id, label, icon: Icon }) => <Link key={id} href={"/explore" + (id === "all" ? "" : "?category=" + id)} onClick={closeMenus}><Icon size={15} /> {label}</Link>)}
         </div>
       </>}
-    </div>
+    </div>}
     <Dialog title={dialog === "notifications" ? "Notifications" : "Search RoStack"} open={dialog !== null} close={() => setDialog(null)}>
       {dialog === "notifications" ? <p className="muted text-sm">No notifications to show.</p> : <>
         <form className="dialog-search" onSubmit={submitSearch}>
