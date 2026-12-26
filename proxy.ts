@@ -51,7 +51,7 @@ export async function proxy(request: NextRequest) {
   if (member || auth || (landing && read)) {
     response = NextResponse.next(forward);
   } else if (read && !pathname.startsWith("/api/")) {
-    const target = signedIn ? "/?access=pending" : pathname === "/dashboard" ? "/auth/login" : "/";
+    const target = signedIn ? "/?access=pending" : pathname === "/dashboard" || pathname === "/home" ? "/auth/login" : "/";
     response = NextResponse.redirect(new URL(target, request.url));
   } else {
     response = NextResponse.json({ error: "Private beta access required." }, { status: 403 });
