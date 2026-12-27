@@ -1,0 +1,37 @@
+.float-wrap { min-width: 0; --float-focus: #c689ff; --float-error: #ff858e; }
+[data-theme=light] .float-wrap { --float-focus: #762ac1; --float-error: #b32438; }
+.float-field { position: relative; --inset: 17px; --ink: color-mix(in srgb,var(--fg) 32%,transparent); }
+.float-field[data-icon=true] { --inset: 48px; }
+.float-field:hover { --ink: color-mix(in srgb,var(--fg) 55%,transparent); }
+.float-field[data-focus=true] { --ink: var(--float-focus); }
+.float-border { position: absolute; inset: 0; pointer-events: none; color: var(--ink); transition: color .2s; }
+.float-border > rect { width: calc(100% - 1.5px); height: calc(100% - 1.5px); }
+.float-gap { transform-box: fill-box; transform-origin: center; transform: scaleX(0); transition: transform .18s ease; }
+.float-field[data-up=true] .float-gap { transform: scaleX(1); }
+.float-field label {
+  position: absolute; top: 1px; left: 17px; display: flex; height: 54px; align-items: center; width: max-content;
+  transform-origin: 0 50%; transform: translateX(calc(var(--inset) - 17px)); color: var(--text);
+  font-size: 15px; font-weight: 500; white-space: pre; pointer-events: none;
+  transition: transform .26s cubic-bezier(.3,.7,.3,1),color .2s;
+}
+.float-field[data-up=true] label { color: var(--fg); transform: translateY(-27px) scale(.8); }
+.float-field[data-focus=true] label span { animation: float-hop .34s cubic-bezier(.3,.7,.4,1) both; }
+@keyframes float-hop { 40% { transform: translateY(-3px); } }
+.float-control { display: block; width: 100%; min-width: 0; height: 56px; padding: 0 16px 0 var(--inset); color: var(--fg); caret-color: var(--float-focus); font-size: 15px; background: transparent; border: 0; border-radius: 11px; }
+.float-control:focus { outline: none; }
+textarea.float-control { height: auto; min-height: 100px; padding-block: 18px 12px; resize: vertical; line-height: 1.55; }
+.float-field[data-action=true] .float-control { padding-right: 44px; }
+.float-leading,.float-action { position: absolute; top: 6px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--text); }
+.float-leading { left: 4px; pointer-events: none; }
+.float-action { right: 2px; border-radius: 10px; }
+.float-action:hover { color: var(--fg); }
+.float-leading svg,.float-action svg { width: 19px; height: 19px; }
+.float-wrap small { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text); margin-top: 6px; }
+.float-wrap[data-error=true] :is(.float-border,label,small) { color: var(--float-error); }
+.float-wrap [role=alert] { animation: float-error .18s ease both; }
+@keyframes float-error { from { opacity: 0; transform: translateY(-3px); } }
+@media(max-width: 700px) { .float-control { font-size: 16px; } }
+@media(prefers-reduced-motion:reduce) {
+  .float-field :is(label,.float-border,.float-gap) { transition: none; }
+  .float-field[data-focus=true] label span,.float-wrap [role=alert] { animation: none; }
+}
