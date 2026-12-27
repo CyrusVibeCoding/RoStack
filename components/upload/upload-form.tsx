@@ -1,5 +1,6 @@
 "use client";
 
+import { ResourceField } from "@/components/resource/resource-field";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { prepareSubmission, publishSubmission } from "@/app/upload/actions";
@@ -139,22 +140,22 @@ export function UploadForm() {
       <div className="upload-column">
         <section className="content-panel form-panel">
           <h2>Resource details</h2>
-          <label className="field">Title<input name="title" required minLength={4} maxLength={80} placeholder="e.g. Modular sci-fi outpost" /></label>
-          <label className="field">Description<textarea name="description" rows={5} required minLength={20} maxLength={1600} placeholder="Describe the resource and how another developer can use it." /></label>
+          <ResourceField name="title" hint="e.g. Modular sci-fi outpost" />
+          <ResourceField name="description" hint="Describe the resource and how another developer can use it." />
           <div className="field-pair">
             <label className="field">Category<select aria-label="Category" name="category" required value={category} onChange={(event) => setCategory(event.target.value)}><option value="" disabled>Select a category</option>{categories.filter((entry) => entry.id !== "all").map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}</select></label>
             <label className="field">Subcategory<select aria-label="Subcategory" name="subcategory" required defaultValue=""><option value="" disabled>Select a subcategory</option>{resourceTypes.map((type) => <option key={type}>{type}</option>)}</select></label>
           </div>
           <label className="field">Difficulty<select name="difficulty" defaultValue="Intermediate">{difficulties.map((level) => <option key={level}>{level}</option>)}</select></label>
-      <label className="field">Tags <span className="muted">Optional</span><input name="tags" maxLength={140} placeholder="e.g. modular, sci-fi, environment" /></label>
+          <ResourceField name="tags" hint="Optional. e.g. modular, sci-fi, environment" />
         </section>
         <section className="content-panel form-panel">
           <h2>AI implementation prompt <small>Optional</small></h2>
-          <label className="field">Prompt<textarea name="prompt" rows={5} maxLength={4000} placeholder="Include implementation steps, constraints, and how to verify the result." /></label>
+          <ResourceField name="prompt" hint="Include implementation steps, constraints, and how to verify the result." />
         </section>
         <section className="content-panel form-panel">
           <h2>Ownership and attribution</h2>
-          <label className="field">Credits <span className="muted">Optional</span><input name="credits" maxLength={250} placeholder="Credit collaborators or source material." /></label>
+          <ResourceField name="credits" hint="Optional. Credit collaborators or source material." />
           <label className="ownership"><input type="checkbox" name="ownership" required /><span>I own this work or have permission to share it, and I have included the required attribution.</span></label>
         </section>
       </div>
