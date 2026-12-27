@@ -110,23 +110,14 @@ h1, h2, h3, p { margin: 0; }
 .hero-search {
   width: min(100%, 616px);
   margin: 26px auto 0;
-  padding: 0 13px 0 9px;
-  height: 54px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  position: relative;
   background: var(--secondary);
-  border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 3px 14px var(--shadow);
-  transition: border-color .17s, background .17s;
 }
-.hero-search:focus-within { border-color: var(--muted); background: var(--card); }
-.hero-search button { display: grid; place-items: center; flex: 0 0 auto; width: 34px; height: 38px; color: var(--text); border-radius: 6px; }
-.hero-search button:hover { color: var(--fg); }
-.hero-search input { flex: 1; min-width: 0; height: 100%; outline: none; text-align: left; font-size: 14px; color: var(--fg); background: transparent; }
-.hero-search input::placeholder, .dialog-search input::placeholder { color: var(--muted); }
-.hero-search kbd { display: flex; align-items: center; gap: 3px; color: var(--text); font: 500 11px/1 var(--font-sans); white-space: nowrap; }
+.hero-search .search-trigger { display: grid; place-items: center; pointer-events: auto; width: 44px; height: 44px; border-radius: 9px; }
+.hero-search .search-trigger:hover { color: var(--fg); }
+.hero-search kbd { position: absolute; right: 12px; top: 17px; pointer-events: none; display: flex; align-items: center; gap: 3px; color: var(--text); font: 500 11px/1 var(--font-sans); white-space: nowrap; }
 .hero-search kbd span { display: grid; min-width: 21px; padding: 0 5px; height: 23px; place-items: center; border: 1px solid var(--border); border-radius: 5px; background: var(--card); }
 .categories-track { margin-top: 23px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--strong-border) transparent; padding: 3px 0 5px; }
 .category-pills { display: flex; align-items: center; gap: 6px; width: max-content; margin-inline: auto; padding-inline: 3px; }
@@ -273,10 +264,6 @@ a.tag:hover { color: var(--fg); border-color: var(--strong-border); }
 .dialog-content { padding: 15px; }
 .dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .dialog-heading h2 { font-size: 18px; letter-spacing: -.04em; font-weight: 630; }
-.dialog-search { display: flex; align-items: center; gap: 8px; padding: 5px 5px 5px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); }
-.dialog-search:focus-within { border-color: var(--muted); }
-.dialog-search input { padding-block: 7px; outline: none; min-width: 0; flex: 1; color: var(--fg); }
-.dialog-search .button { min-height: 30px; padding-inline: 8px; }
 .search-suggestions { margin-top: 9px; }
 .search-suggestions a { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 7px 9px; border-radius: 6px; font-size: 13px; }
 .search-suggestions small { display: block; color: var(--muted); font-size: 11px; }
@@ -348,8 +335,7 @@ a.tag:hover { color: var(--fg); border-color: var(--strong-border); }
   .hero h1 { margin-top: 10px; font-size: clamp(30px, 8.5vw, 42px); max-width: 475px; margin-inline: auto; }
   .hero-description { font-size: 13px; margin-top: 10px; max-width: 420px; }
   .eyebrow { font-size: 9px; }
-  .hero-search { margin-top: 21px; height: 48px; padding-inline: 5px 9px; }
-  .hero-search input { font-size: 13px; }
+  .hero-search { margin-top: 21px; }
   .hero-search kbd { display: none; }
   .categories-track { margin-top: 14px; scrollbar-width: none; }
   .categories-track::-webkit-scrollbar { display: none; }

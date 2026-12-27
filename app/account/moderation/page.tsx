@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/floating-input";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { accountContext } from "@/lib/catalog";
@@ -30,7 +31,7 @@ export default async function Moderation({ searchParams }: { searchParams: Promi
     <section className="content-panel form-panel">
       <h2>Find a resource</h2>
       <form className="form-panel">
-        <label className="field">Resource slug<input name="resource" required maxLength={111} defaultValue={slug ?? ""} /></label>
+        <FormField key={slug} name="resource" label="Resource slug" required maxLength={111} initial={slug ?? ""} />
         <button type="submit" className="button">Find</button>
       </form>
       {selected?.data ? <><h3>{selected.data.title}</h3><Decision resource={selected.data} /></>
@@ -57,7 +58,7 @@ export default async function Moderation({ searchParams }: { searchParams: Promi
 }
 
 function Decision({ resource, report }: { resource: Entry; report?: string }) {
-  return <form action={moderateResource} className="form-panel">
+  return <form key={resource.id} action={moderateResource} className="form-panel">
     <input type="hidden" name="resource" value={resource.id} />
     {report && <input type="hidden" name="report" value={report} />}
     {resource.status === "published" && <Link className="text-link" href={"/resource/" + resource.slug}>View resource</Link>}
@@ -68,7 +69,7 @@ function Decision({ resource, report }: { resource: Entry; report?: string }) {
       {resource.status === "hidden" && <option value="restore">Restore resource</option>}
       {report && <><option value="resolve">Resolve report</option><option value="dismiss">Dismiss report</option></>}
     </select></label>
-    <label className="field">Decision note<textarea name="note" required maxLength={1000} rows={2} /></label>
+    <FormField name="note" label="Decision note" type="textarea" required maxLength={1000} rows={2} />
     <button type="submit" className="button primary">Save decision</button>
   </form>;
 }

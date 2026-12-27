@@ -20,6 +20,7 @@ type Props = {
   maxLength?: number;
   pattern?: string;
   autoComplete?: string;
+  autoFocus?: boolean;
   error?: string;
   hint?: string;
   id?: string;
@@ -72,7 +73,7 @@ export function FloatingInput({ label, type = "text", icon, action, error, hint,
         </mask></defs>
         <rect x=".75" y=".75" rx="11" fill="none" stroke="currentColor" strokeWidth="1.5" mask={"url(#" + mask + ")"} />
       </svg>
-      {leading && <span className="float-leading" aria-hidden="true">{leading}</span>}
+      {leading && <span className="float-leading">{leading}</span>}
       <label htmlFor={field} ref={caption}>
         <span className="sr-only">{label}</span>
         {Array.from(label, (ch,i) => <span aria-hidden="true" key={i} style={{ animationDelay: i * 22 + "ms" }}>{ch}</span>)}
@@ -91,4 +92,10 @@ export function FloatingInput({ label, type = "text", icon, action, error, hint,
       {message && <CircleAlert size={14} />}{message || hint}
     </small>}
   </div>;
+}
+
+// Keep form-owned values local when the parent submits native FormData.
+export function FormField({ initial = "", ...props }: Omit<Props, "value" | "onChange"> & { initial?: string }) {
+  const [value, setValue] = useState(initial);
+  return <FloatingInput {...props} value={value} onChange={setValue} />;
 }

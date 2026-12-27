@@ -1,5 +1,7 @@
 "use client";
 
+import { FloatingInput } from "@/components/ui/floating-input";
+
 import { useState, type FormEvent, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { BadgeCheck, Bookmark, ChevronDown, Download, Search, Sparkles, X } from "lucide-react";
@@ -97,9 +99,9 @@ function ExplorerView({ embedded, home, initialCategory, initialQuery, initialSa
           <p className="hero-description">Discover high-quality Roblox development resources, visual inspiration and tools shared by creators.</p>
         </motion.div>}
         <form className="hero-search" role="search" onSubmit={submit}>
-          <button type="submit" aria-label="Submit resource search"><Search size={20} /></button>
-          <input aria-label="Search resources" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search resources, designs, animations..." />
-          {query ? <button className="clear-search" type="button" aria-label="Clear search" onClick={() => setQuery("")}><X size={16} /></button> : <kbd><span>Ctrl</span><span>K</span></kbd>}
+          <FloatingInput name="q" label="Search resources" value={query} onChange={setQuery} icon={<button className="search-trigger" type="submit" aria-label="Submit resource search"><Search /></button>}
+            action={query ? <button className="float-action" type="button" aria-label="Clear search" onClick={() => setQuery("")}><X /></button>
+              : <kbd aria-hidden="true"><span>Ctrl</span><span>K</span></kbd>} />
         </form>
         <div className="categories-track" aria-label="Resource categories">
           <div className="category-pills">

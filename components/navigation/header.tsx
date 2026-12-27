@@ -1,5 +1,7 @@
 "use client";
 
+import { FloatingInput } from "@/components/ui/floating-input";
+
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -107,8 +109,8 @@ export function Header({ authenticated = false, resources }: { authenticated?: b
     <Dialog title={dialog === "notifications" ? "Notifications" : "Search RoStack"} open={dialog !== null} close={() => setDialog(null)}>
       {dialog === "notifications" ? <p className="muted text-sm">No notifications to show.</p> : <>
         <form className="dialog-search" onSubmit={submitSearch}>
-          <Search size={18} /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search resources, designs, animations..." aria-label="Search the library" />
-          <button className="button primary" type="submit" aria-label="Submit search"><ArrowRight size={16} /></button>
+          <FloatingInput name="q" label="Search the library" autoFocus value={query} onChange={setQuery}
+            icon={<Search />} action={<button className="float-action" type="submit" aria-label="Submit search"><ArrowRight /></button>} />
         </form>
         <ul className="search-suggestions">
           {suggestions.map((item) => <li key={item.slug}><Link onClick={closeMenus} href={"/resource/" + item.slug}>

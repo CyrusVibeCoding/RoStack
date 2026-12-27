@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { FloatingInput } from "@/components/ui/floating-input";
+import { FloatingInput, FormField } from "@/components/ui/floating-input";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordView, removeComment, submitComment, submitReport } from "@/app/library-actions";
@@ -174,7 +174,7 @@ function Report({ resource }: { resource: Resource }) {
     <Dialog title="Report resource" open={open} close={() => setOpen(false)}>
       <form className="form-panel" onSubmit={send}>
         <label className="field">Reason<select name="reason" required defaultValue=""><option value="" disabled>Select a reason</option><option value="copyright">Copyright or ownership</option><option value="unsafe">Unsafe content</option><option value="spam">Spam</option><option value="other">Other</option></select></label>
-        <label className="field">Details<textarea name="details" maxLength={1000} rows={4} /></label>
+        <FormField name="details" label="Details" type="textarea" maxLength={1000} rows={4} />
         {message && <p role="status">{message}</p>}
         <button type="submit" className="button primary" disabled={pending || message === "Report submitted."}>Submit report</button>
       </form>
