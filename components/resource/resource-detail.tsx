@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { FloatingInput } from "@/components/ui/floating-input";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordView, removeComment, submitComment, submitReport } from "@/app/library-actions";
@@ -144,7 +145,7 @@ function Comments({ resource, entries }: { resource: Resource; entries: Comment[
     </li>)}</ul> : <p>Start the conversation about this resource.</p>}
     {error && <p className="field-error" role="alert">{error}</p>}
     {userId ? <form onSubmit={(event) => { event.preventDefault(); void change(() => submitComment(resource.id, draft), true); }} className="comment-form">
-      <label className="field">Comment<textarea required value={draft} maxLength={500} rows={3} onChange={(event) => setDraft(event.target.value)} placeholder="Share your feedback or ask a question." /></label>
+      <FloatingInput name="comment" label="Comment" type="textarea" rows={3} required maxLength={500} value={draft} onChange={setDraft} />
       <div><button className="button primary" type="submit" disabled={pending || !draft.trim()}>Post comment</button></div>
     </form> : <Link className="text-link" href="/auth/login">Sign in to comment</Link>}
   </section>;

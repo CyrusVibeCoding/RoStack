@@ -262,7 +262,8 @@ a.tag:hover { color: var(--fg); border-color: var(--strong-border); }
 .prompt-reference span { display: flex; align-items: center; gap: 6px; }
 .comments li { padding: 10px 0 0; margin: 9px 0; border-top: 1px solid var(--border); list-style: none; }
 .comments li p { margin: 4px 0 0; white-space: pre-wrap; }
-.comment-form > div { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 10px; }
+.comment-form { margin-top: 18px; }
+.comment-form > div:last-child { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 10px; }
 .comment-form small { font-size: 11px; color: var(--muted); }
 .related-section { margin-top: 24px; padding-bottom: 0; }
 

@@ -62,7 +62,7 @@
 .post-media { display: block; font-weight: 550; }
 .post-media img { width: 100%; max-height: 400px; object-fit: cover; border-radius: 10px; margin-bottom: 8px; }
 .post-tools { margin-top: 12px; flex-wrap: wrap; gap: 16px; }
-.post-tools .field { flex: 1; min-width: 120px; }
+.post-tools .field, .post-tools .float-wrap { flex: 1; min-width: 120px; }
 .post-tools button { min-height: 40px; }
 .post-tools button:not(.button) { color: var(--text); font-size: 13px; gap: 6px; }
 .post-tools button[aria-pressed=true], .post-tools button:hover:not(.button) { color: var(--lilac); }

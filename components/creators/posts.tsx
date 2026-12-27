@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { FloatingInput } from "@/components/ui/floating-input";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Heart, MessageCircle, Trash2 } from "lucide-react";
@@ -56,7 +57,7 @@ export function Posts({ creator, items, owner, posts, preview }: Props) {
 
   return <div className="post-feed" aria-busy={pending}>
     {owner && !preview && <form className="profile-box" onSubmit={e => { e.preventDefault(); save("publish", attachment, draft); }}>
-      <label className="field">New post<textarea required rows={3} maxLength={3000} value={draft} onChange={e => setDraft(e.target.value)} placeholder="Share a project update…" /></label>
+      <FloatingInput name="post" label="New post" type="textarea" rows={3} required maxLength={3000} value={draft} onChange={setDraft} />
       <div className="post-tools">
         {!!items.length && <label className="field"><select aria-label="Attach a published resource" value={attachment} onChange={e => setAttachment(e.target.value)}>
           <option value="">Attach a resource</option>
@@ -92,7 +93,7 @@ export function Posts({ creator, items, owner, posts, preview }: Props) {
         </div>
         {open && <>
           <form className="post-tools" onSubmit={e => { e.preventDefault(); save("reply", post.id, reply); }}>
-            <label className="field"><input aria-label="Comment" placeholder="Add a comment" required maxLength={500} value={reply} onChange={e => setReply(e.target.value)} /></label>
+            <FloatingInput name="reply" label="Add a comment" required maxLength={500} value={reply} onChange={setReply} />
             <button className="button" disabled={pending || !reply.trim()}>Reply</button>
           </form>
           {thread.replies.map(entry => <p key={entry.id} className="profile-copy">
