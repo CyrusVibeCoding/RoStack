@@ -19,7 +19,7 @@ begin
     or has_table_privilege('authenticated', 'public.profiles', 'INSERT')
     or has_table_privilege('authenticated', 'public.profiles', 'DELETE')
     or has_column_privilege('authenticated', 'public.profiles', 'user_id', 'UPDATE')
-    or has_column_privilege('authenticated', 'public.profiles', 'username', 'UPDATE')
+    or not has_column_privilege('authenticated', 'public.profiles', 'username', 'UPDATE')
     or has_column_privilege('authenticated', 'public.profiles', 'created_at', 'UPDATE')
     or has_function_privilege('authenticated', 'private.create_rostack_profile()', 'EXECUTE') then
     raise exception 'Unexpected profile privileges';

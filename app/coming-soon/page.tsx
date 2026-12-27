@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { ArrowUpRight, Gamepad2, LayoutGrid, Mountain, Sparkles } from "lucide-react";
-import { Brand } from "@/components/ui/brand";
 import { DiscordIcon, discordInvite } from "@/components/ui/discord";
 import { Parallax } from "./parallax";
 import styles from "./coming-soon.module.css";
@@ -24,10 +23,7 @@ const slabs = [240, 170, 100]; // bottom first, so upper layers paint over lower
 export default async function ComingSoonPage({ searchParams }: { searchParams: Promise<{ access?: string }> }) {
   const pending = (await searchParams).access === "pending";
   return <Parallax className={styles.page}>
-    <header className={styles.header}>
-      <Brand />
-      <span className={styles.status}>Coming soon</span>
-    </header>
+    <span className={styles.status}>Coming soon</span>
 
     <div className={styles.stage} aria-hidden="true">
       <svg className={styles.emblem} viewBox="0 0 400 380">

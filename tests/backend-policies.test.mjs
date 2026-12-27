@@ -21,7 +21,7 @@ create role anon;
 create role authenticated;
 create role service_role bypassrls;
 create schema auth;
-create table auth.users(id uuid primary key, raw_user_meta_data jsonb);
+create table auth.users(id uuid primary key, raw_user_meta_data jsonb, created_at timestamptz default now());
 create function auth.uid() returns uuid language sql stable as
   $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth to anon,authenticated,service_role;
@@ -45,7 +45,7 @@ const account = async (name) => role("authenticated", ids[name]);
 const count = async (from) => (await q("select count(*)::int as n from " + from))[0].n;
 const rejects = (query, expected = /permission denied|row-level security|violates/i) => assert.rejects(() => sql(query), expected);
 
-await sql(`insert into auth.users values ('${ids.alice}','{"username":"alice"}'), ('${ids.bob}','{"username":"bob"}');`);
+await sql(`insert into auth.users(id,raw_user_meta_data) values ('${ids.alice}','{"username":"alice"}'), ('${ids.bob}','{"username":"bob"}');`);
 await role("anon");
 assert.equal(await count("public.resources"), 18);
 assert.equal(await count("public.creators"), 9);
@@ -132,6 +132,19 @@ assert.equal(await count("public.resources where slug='test-resource'"), 1);
 await sql(`delete from public.resource_likes where resource_id='${ids.draft}'; delete from public.creator_follows where creator_id='${ids.alice}';`);
 assert.equal(await count("public.resources where id = '" + ids.draft + "' and likes=0"), 1);
 assert.equal(await count("public.creators where id = '" + ids.alice + "' and followers=0"), 1);
+
+await sql("update public.profiles set username='bob_new', specialties='Modeling';");
+assert.equal(await count("public.creators where username='bob_new' and specialties='Modeling' and member_since is not null"), 1);
+await rejects("update public.profiles set username='alice'", /unique/i);
+await rejects("insert into public.creator_posts(body,resource_id) values ('Foreign resource','" + ids.draft + "')");
+await sql("insert into public.creator_posts(body) values ('Update');");
+await account("alice");
+assert.equal((await q("delete from public.creator_posts returning id")).length, 0);
+await sql("insert into public.post_likes(post_id) select id from public.creator_posts; insert into public.post_comments(post_id,body) select id,'Reply' from public.creator_posts;");
+assert.equal(await count("public.creator_posts where likes=1"), 1);
+await rejects("insert into public.post_likes(post_id) select id from public.creator_posts", /unique/i);
+await sql("delete from public.post_likes;");
+assert.equal(await count("public.creator_posts where likes=0"), 1);
 
 console.log("Passed catalog import, account isolation, storage ownership, publishing, social state, reports and moderation.");
 await db.close();

@@ -1,34 +1,115 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Check, UserPlus } from "lucide-react";
-import { Avatar, Verified } from "@/components/creators/avatar";
+import { useState } from "react";
+import { ArrowRight, Box, CalendarDays, Check, Eye, Heart, Info, Layers, LayoutGrid, Link2, MessageSquareText, Pencil, Sparkles, UserCheck, UserPlus, Users } from "lucide-react";
+import { Avatar, Verified } from "./avatar";
+import { ProfileMenu } from "@/components/dashboard/profile-menu";
+import { Posts } from "./posts";
+import { Explorer } from "@/components/gallery/explorer";
+import { ActivityList } from "@/components/gallery/sections";
 import { ResourceGrid } from "@/components/resource/resource-card";
 import { useLibrary } from "@/components/ui/library-provider";
 import type { Creator, Resource } from "@/lib/catalog-types";
-import { compactCount } from "@/lib/utils";
+import type { Post } from "@/app/post-actions";
+import { socialLink } from "@/lib/profile";
+import { compactCount, displayDate } from "@/lib/utils";
+import "./profile.css";
 
-export function CreatorProfile({ creator, items }: { creator: Creator; items: Resource[] }) {
+const tabs = [["Overview", LayoutGrid], ["Resources", Box], ["Posts", MessageSquareText], ["About", Info]] as const;
+type Tab = typeof tabs[number][0];
+type Details = { member_since: string | null; specialties: string; social_links: string[] };
+
+export function CreatorProfile({ creator, items, details, posts }: {
+  creator: Creator; items: Resource[]; details: Details | null; posts: Post[] | null;
+}) {
   const { following, toggle, userId } = useLibrary();
-  const isFollowing = following.includes(creator.uuid);
-  const views = items.reduce((total, item) => total + item.views, 0);
+  const owner = userId === creator.uuid;
+  const followed = following.includes(creator.uuid);
+  const [tab, setTab] = useState<Tab>("Overview");
+  const links = details?.social_links.map(socialLink).filter(link => link !== null) ?? [];
+  const featured = [...items].sort((a,b) => b.likes - a.likes || b.views - a.views).slice(0,2);
+  const about = <section className="profile-box">
+    <h2>About</h2>
+    {tab === "About" && creator.bio && <p className="profile-copy">{creator.bio}</p>}
+    <dl>
+      {details?.member_since && <div><dt><CalendarDays /> Member since</dt><dd>{displayDate(details.member_since)}</dd></div>}
+      <div><dt><Layers /> Category</dt><dd>{creator.discipline}</dd></div>
+      {details?.specialties && <div><dt><Sparkles /> Specialties</dt><dd>{details.specialties}</dd></div>}
+      {!!links.length && <div><dt><Link2 /> Links</dt><dd>{links.map(link =>
+        <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer nofollow ugc">{link.label}</a>)}</dd></div>}
+    </dl>
+    {!details && <p role="alert">Some profile details are unavailable.</p>}
+  </section>;
 
-  return <div className="wrap page-shell">
-    <Link href="/creators" className="back-link"><ArrowLeft size={15} /> All creators</Link>
-    <section className="profile-panel">
-      <div className="profile-intro">
-        <Avatar creator={creator} size={105} />
-        <div><p className="eyebrow">{creator.discipline}</p><h1>{creator.name} {creator.verified && <Verified />}</h1><p>{creator.bio}</p></div>
-        <button className={"button " + (isFollowing ? "" : "primary")} aria-pressed={isFollowing} disabled={userId === creator.uuid} onClick={() => toggle("following", creator.uuid)}>{isFollowing ? <Check size={16} /> : <UserPlus size={16} />} {isFollowing ? "Following" : "Follow"}</button>
+  function heading(title: string, target?: Tab) {
+    return <div className="section-heading"><h2>{title}</h2>{target &&
+      <button className="text-link" onClick={() => {
+        setTab(target);
+        document.getElementById("profile-" + target)?.focus();
+      }}>View all <ArrowRight size={15} /></button>}</div>;
+  }
+
+  return <div className="wrap creator-page">
+    <div className="creator-cover" aria-hidden="true" />
+    <div className="creator-head">
+      <Avatar creator={creator} size={132} />
+      <div>
+        <h1>{creator.name} {creator.verified && !creator.demo && <Verified />}</h1>
+        <p>@{creator.id}</p>
+        <p>{creator.discipline}{details?.specialties && " · " + details.specialties}</p>
       </div>
-      <dl className="profile-stats">
-        {[["Followers", creator.followers], ["Following", creator.following], ["Resource views", views], ["Published resources", items.length]].map(([label, count]) => <div key={label}><dt>{label}</dt><dd title={String(count)}>{compactCount(Number(count))}</dd></div>)}
-      </dl>
-      <div className="profile-links" aria-label="Portfolio links">
-        <a className="button" href="#published">RoStack portfolio <ArrowUpRight size={15} /></a>
-        {items[0] && <Link className="button" href={"/resource/" + items[0].slug}>Latest project <ArrowUpRight size={15} /></Link>}
+      <div className="creator-actions">
+        {owner ? <Link className="button" href="/account"><Pencil size={15} /> Edit profile</Link> :
+          <button className={"button " + (followed ? "" : "primary")} aria-pressed={followed} onClick={() => toggle("following", creator.uuid)}>
+            {followed ? <Check size={16} /> : <UserPlus size={16} />} {followed ? "Unfollow" : "Follow"}
+          </button>}
+        <ProfileMenu username={creator.id} owner={owner} />
       </div>
-    </section>
-    <section id="published" className="home-section related-section"><div className="section-heading"><h2>Published resources</h2></div><ResourceGrid items={items} eager /></section>
+    </div>
+    <div className="creator-columns">
+      <div>
+        {creator.bio && tab !== "About" && <p className="profile-copy intro">{creator.bio}</p>}
+        <dl className="creator-totals" aria-live="polite">
+          {([["Followers",creator.followers,Users],["Following",creator.following,UserCheck],["Resources",items.length,Box]] as const)
+            .map(([label,count,Icon]) => <div key={label}><dt><Icon />{label}</dt><dd title={String(count)}>{compactCount(count)}</dd></div>)}
+        </dl>
+        <div className="creator-tabs" role="tablist" aria-label="Creator sections">
+          {tabs.map(([name,Icon],index) => <button key={name} id={"profile-" + name} role="tab" aria-selected={tab === name}
+            aria-controls="creator-panel" tabIndex={tab === name ? 0 : -1} onClick={() => setTab(name)}
+            onKeyDown={e => {
+              const next = e.key === "ArrowRight" ? (index+1)%4 : e.key === "ArrowLeft" ? (index+3)%4 :
+                e.key === "Home" ? 0 : e.key === "End" ? 3 : -1;
+              if (next < 0) return;
+              e.preventDefault();
+              setTab(tabs[next][0]);
+              document.getElementById("profile-" + tabs[next][0])?.focus();
+            }}><Icon size={16} />{name}</button>)}
+        </div>
+        <div id="creator-panel" role="tabpanel" aria-labelledby={"profile-" + tab} tabIndex={0}>
+          {tab === "Overview" && <section>
+            {heading("Featured resources", items.length ? "Resources" : undefined)}
+            {items.length ? <ResourceGrid items={featured} eager /> : <p className="profile-empty">No published resources yet. {owner && <Link href="/upload">Upload a resource</Link>}</p>}
+          </section>}
+          {tab === "Resources" && (items.length ? <Explorer embedded resources={items} /> : <p className="profile-empty">No published resources yet.</p>)}
+          {(tab === "Posts" || tab === "Overview") && <section>
+            {tab === "Overview" && heading("Recent posts", "Posts")}
+            <Posts key={tab} {...{ posts, creator, items, owner }} preview={tab === "Overview"} />
+          </section>}
+          {tab === "Overview" && !!items.length && <section>{heading("Recent activity")}<ActivityList resources={items.slice(0,3)} /></section>}
+          {tab === "About" && about}
+        </div>
+      </div>
+      <aside>
+        {tab !== "About" && about}
+        {!!items.length && <section className="profile-box">
+          <h2>Resource statistics</h2>
+          <dl>
+            <div><dt><Heart /> Total likes</dt><dd>{items.reduce((sum,item) => sum + item.likes, 0).toLocaleString("en")}</dd></div>
+            <div><dt><Eye /> Resource views</dt><dd>{items.reduce((sum,item) => sum + item.views, 0).toLocaleString("en")}</dd></div>
+          </dl>
+        </section>}
+      </aside>
+    </div>
   </div>;
 }

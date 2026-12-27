@@ -43,7 +43,7 @@ export async function proxy(request: NextRequest) {
   const landing = pathname === "/" || pathname === "/coming-soon";
   const requestHeaders = new Headers(request.headers);
   requestHeaders.delete(gateHeader); // never trust a value sent by the browser
-  if (landing) requestHeaders.set(gateHeader, "landing");
+  if (landing) requestHeaders.set(gateHeader, member ? "member-landing" : "landing");
   else if (!member && auth) requestHeaders.set(gateHeader, "auth");
   const forward = { request: { headers: requestHeaders } };
 

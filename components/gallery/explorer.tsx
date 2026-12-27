@@ -31,18 +31,18 @@ function FilterToggle({ active, change, children }: { active: boolean; change: (
   return <button type="button" className="filter-toggle" aria-pressed={active} onClick={change}>{children}</button>;
 }
 
-export function Explorer({ home = false, query = "", category = "all", sort = "recent", saved = false, resources, icons = [] }: {
-  home?: boolean; query?: string; category?: string; sort?: string; saved?: boolean; resources: Resource[]; icons?: string[];
+export function Explorer({ embedded = false, home = false, query = "", category = "all", sort = "recent", saved = false, resources, icons = [] }: {
+  embedded?: boolean; home?: boolean; query?: string; category?: string; sort?: string; saved?: boolean; resources: Resource[]; icons?: string[];
 }) {
   const activeCategory = categoryFor(category).id;
   const activeSort = sorting.find((option) => option.value === sort)?.value ?? "recent";
   const filterKey = JSON.stringify([query, activeCategory, activeSort, saved]);
-  return <ExplorerView key={filterKey} icons={icons} resources={resources} home={home} initialCategory={activeCategory}
+  return <ExplorerView embedded={embedded} key={filterKey} icons={icons} resources={resources} home={home} initialCategory={activeCategory}
     initialQuery={query} initialSaved={saved} initialSort={activeSort} />;
 }
 
-function ExplorerView({ home, initialCategory, initialQuery, initialSaved, initialSort, resources, icons }: {
-  resources: Resource[]; icons: string[]; home: boolean; initialCategory: string; initialQuery: string; initialSaved: boolean; initialSort: string;
+function ExplorerView({ embedded, home, initialCategory, initialQuery, initialSaved, initialSort, resources, icons }: {
+  embedded: boolean; resources: Resource[]; icons: string[]; home: boolean; initialCategory: string; initialQuery: string; initialSaved: boolean; initialSort: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory);
@@ -74,7 +74,8 @@ function ExplorerView({ home, initialCategory, initialQuery, initialSaved, initi
   if (sort === "popular") filtered.sort((a, b) => b.likes - a.likes);
   if (sort === "saved") filtered.sort((a, b) => b.saves - a.saves);
   const hasFilter = Boolean(terms.length || category !== "all" || type || difficulty || access || verified || prompt || savedOnly);
-  const visible = home && !expanded && !hasFilter ? filtered.slice(0, 10) : filtered;
+  const [limit, setLimit] = useState(8);
+  const visible = embedded ? filtered.slice(0, limit) : home && !expanded && !hasFilter ? filtered.slice(0, 10) : filtered;
 
   function reset() {
     setQuery(""); setCategory("all"); setSort("recent"); setType(""); setDifficulty(""); setAccess("");
@@ -87,14 +88,14 @@ function ExplorerView({ home, initialCategory, initialQuery, initialSaved, initi
   }
 
   return <>
-    <section className="hero">
-      <IconWall icons={icons} />
+    <section className={embedded ? "profile-search" : "hero"}>
+      {!embedded && <IconWall icons={icons} />}
       <div className="wrap">
-        <motion.div className="hero-copy" initial={reducedMotion ? false : { y: 6 }} animate={{ y: 0 }} transition={{ duration: 0.3, ease: "easeOut" }}>
+        {!embedded && <motion.div className="hero-copy" initial={reducedMotion ? false : { y: 6 }} animate={{ y: 0 }} transition={{ duration: 0.3, ease: "easeOut" }}>
           <p className="eyebrow">THE ROBLOX DEVELOPER RESOURCE LIBRARY</p>
           <h1>{home ? "Everything you need to build better." : "Explore resources"}</h1>
           <p className="hero-description">Discover high-quality Roblox development resources, visual inspiration and tools shared by creators.</p>
-        </motion.div>
+        </motion.div>}
         <form className="hero-search" role="search" onSubmit={submit}>
           <button type="submit" aria-label="Submit resource search"><Search size={20} /></button>
           <input aria-label="Search resources" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search resources, designs, animations..." />
@@ -129,7 +130,7 @@ function ExplorerView({ home, initialCategory, initialQuery, initialSaved, initi
         <p>{savedOnly && !saved.length ? "Bookmark resources to come back to them later." : "Try another search or update your filters."}</p>
         <button className="button" onClick={reset}>Browse all resources</button>
       </div>}
-      {visible.length < filtered.length && <div className="load-more"><button className="button" type="button" onClick={() => setExpanded(true)}>Show all {filtered.length} resources <ChevronDown size={15} /></button></div>}
+      {visible.length < filtered.length && <div className="load-more"><button className="button" type="button" onClick={() => embedded ? setLimit(limit + 8) : setExpanded(true)}>{embedded ? "Show more resources" : "Show all " + filtered.length + " resources"} <ChevronDown size={15} /></button></div>}
     </section>
   </>;
 }

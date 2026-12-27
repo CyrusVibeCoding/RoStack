@@ -21,19 +21,26 @@ export function Header({ authenticated = false, resources }: { authenticated?: b
   const [query, setQuery] = useState("");
 
   useEffect(() => {
+    const breakpoint = window.matchMedia("(max-width: 880px)");
+    function resetMenus() { setMobile(false); setCategoryOpen(false); }
+    breakpoint.addEventListener("change", resetMenus);
     const handleKeys = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setDialog("search");
       }
       if (event.key === "Escape") {
+        if (categoryOpen || mobile) document.querySelector<HTMLButtonElement>(mobile ? ".mobile-toggle" : ".nav-categories")?.focus();
         setCategoryOpen(false);
         setMobile(false);
       }
     };
     window.addEventListener("keydown", handleKeys);
-    return () => window.removeEventListener("keydown", handleKeys);
-  }, []);
+    return () => {
+      breakpoint.removeEventListener("change", resetMenus);
+      window.removeEventListener("keydown", handleKeys);
+    };
+  }, [mobile, categoryOpen]);
 
   function closeMenus() {
     setCategoryOpen(false);
@@ -51,50 +58,52 @@ export function Header({ authenticated = false, resources }: { authenticated?: b
     ? resources.filter((item) => [item.title, categoryFor(item.category).label, ...item.tags].join(" ").toLowerCase().includes(query.trim().toLowerCase())).slice(0, 5)
     : resources.slice(0, 4);
 
-  const navLinks = <>
+  const categoryList = categoryOpen && <div className="category-menu" id="nav-category-list">
+    {categories.map(({ id, label, icon: Icon }) => <Link key={id} href={"/explore" + (id === "all" ? "" : "?category=" + id)} onClick={closeMenus}><Icon size={15} /> {label}</Link>)}
+  </div>;
+  const navLinks = (compact: boolean) => <>
     <Link href="/explore" aria-current={pathname === "/explore" ? "page" : undefined} onClick={closeMenus}>Explore</Link>
-    <button className="nav-categories" aria-expanded={categoryOpen} aria-controls="nav-category-list" onClick={() => setCategoryOpen(!categoryOpen)}>Categories <ChevronDown size={13} /></button>
+    <button className="nav-categories" aria-expanded={categoryOpen} aria-controls={categoryOpen ? "nav-category-list" : undefined} onClick={() => setCategoryOpen(!categoryOpen)}>Categories <ChevronDown size={13} /></button>
+    {compact === mobile && categoryList}
     <Link href="/creators" aria-current={pathname.startsWith("/creators") ? "page" : undefined} onClick={closeMenus}>Creators</Link>
     <Link href="/community" aria-current={pathname === "/community" ? "page" : undefined} onClick={closeMenus}>Community</Link>
   </>;
 
-  return <header className={"site-header" + (pathname === "/dashboard" ? " dash-header" : "")}>
-    {pathname === "/dashboard" ? <div className="dash-topbar">
-      <Brand href="/home" />
-      <button type="button" className="dash-search" aria-haspopup="dialog" onClick={() => setDialog("search")}>
-        <Search size={16} aria-hidden="true" /><span>Search games, tools, or /skills...</span><kbd>Ctrl K</kbd>
-      </button>
-      <div className="dash-topbar-end">
-        <button type="button" className="icon-button" aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={toggleTheme}>{theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}</button>
-        <button type="button" className="icon-button" aria-label="Notifications" aria-haspopup="dialog" onClick={() => setDialog("notifications")}><Bell size={16} /></button>
-      </div>
-    </div> : <div className="wrap nav-row">
-      <Brand href="/home" />
-      <nav className="nav-links" aria-label="Main navigation">{navLinks}</nav>
+  return <header className="site-header">
+    <div className="wrap nav-row" onClick={event => {
+      if ((event.target as Element).closest(".brand, .nav-actions > :not(.mobile-toggle)")) {
+        setMobile(false);
+        setCategoryOpen(false);
+      }
+    }} onBlur={event => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+        setMobile(false);
+        setCategoryOpen(false);
+      }
+    }}>
+      <Brand href={authenticated ? "/home" : "/"} />
+      <nav className="nav-links" aria-label="Main navigation">{navLinks(false)}</nav>
       <div className="nav-actions">
-        <a className="icon-button" href={discordInvite} target="_blank" rel="noopener noreferrer" aria-label="Join the RoStack Discord">
+        <button className="icon-button nav-search" aria-label="Search" onClick={() => setDialog("search")}><Search size={16} /></button>
+        <a className="icon-button nav-discord" href={discordInvite} target="_blank" rel="noopener noreferrer" aria-label="Join the RoStack Discord">
           <DiscordIcon size={16} />
         </a>
         <button type="button" className="icon-button" aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={toggleTheme}>{theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}</button>
         <button type="button" className="icon-button" aria-label="Notifications" aria-haspopup="dialog" onClick={() => setDialog("notifications")}><Bell size={16} /></button>
-        <Link href="/dashboard" className="button nav-dashboard" aria-label="Dashboard" aria-current={pathname === "/dashboard" ? "page" : undefined} onClick={closeMenus}>
-          <span className="nav-dashboard-icon" aria-hidden="true">👑</span><span className="nav-dashboard-label">Dashboard</span>
+        <Link href={authenticated ? "/dashboard" : "/auth/login"} className="button nav-dashboard" aria-label={authenticated ? "Dashboard" : "Sign in"} aria-current={pathname === "/dashboard" ? "page" : undefined} onClick={closeMenus}>
+          {authenticated && <span className="nav-dashboard-icon" aria-hidden="true">&#128081;</span>}<span className="nav-dashboard-label">{authenticated ? "Dashboard" : "Sign in"}</span>
         </Link>
-        <button className="icon-button mobile-toggle" aria-label={mobile ? "Close navigation" : "Open navigation"} aria-expanded={mobile} onClick={() => { setMobile(!mobile); setCategoryOpen(false); }}>{mobile ? <X size={19} /> : <Menu size={20} />}</button>
+        <button className="icon-button mobile-toggle" aria-controls={mobile ? "mobile-navigation" : undefined} aria-label={mobile ? "Close navigation" : "Open navigation"} aria-expanded={mobile} onClick={() => { setMobile(!mobile); setCategoryOpen(false); }}>{mobile ? <X size={19} /> : <Menu size={20} />}</button>
       </div>
-      {mobile && <nav className="mobile-nav" aria-label="Mobile navigation">
-        {navLinks}
-        <Link onClick={closeMenus} href={authenticated ? "/account" : "/auth/login"}>{authenticated ? "Account" : "Sign in"}</Link>
+      {mobile && <nav id="mobile-navigation" className="mobile-nav" aria-label="Mobile navigation">
+        {navLinks(true)}
+        {authenticated && <Link onClick={closeMenus} href="/account">Account</Link>}
+        <a href={discordInvite} target="_blank" rel="noopener noreferrer"><DiscordIcon size={16} /> Discord</a>
         <Link href="/upload" onClick={closeMenus}>Upload</Link>
         <button type="button" onClick={() => { closeMenus(); setDialog("search"); }}><Search size={15} /> Search</button>
       </nav>}
-      {categoryOpen && <>
-        <button type="button" className="menu-backdrop" onClick={closeMenus} aria-label="Close categories" tabIndex={-1} />
-        <div className={"category-menu" + (mobile ? " mobile-category-menu" : "")} id="nav-category-list">
-          {categories.map(({ id, label, icon: Icon }) => <Link key={id} href={"/explore" + (id === "all" ? "" : "?category=" + id)} onClick={closeMenus}><Icon size={15} /> {label}</Link>)}
-        </div>
-      </>}
-    </div>}
+      {(mobile || categoryOpen) && <button className="menu-backdrop" aria-label="Close menu" tabIndex={-1} onClick={closeMenus} />}
+    </div>
     <Dialog title={dialog === "notifications" ? "Notifications" : "Search RoStack"} open={dialog !== null} close={() => setDialog(null)}>
       {dialog === "notifications" ? <p className="muted text-sm">No notifications to show.</p> : <>
         <form className="dialog-search" onSubmit={submitSearch}>

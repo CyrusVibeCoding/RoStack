@@ -2,7 +2,7 @@
   --px: 0; --py: 0;
   position: relative; isolation: isolate; overflow: hidden;
   display: flex; flex-direction: column; align-items: center;
-  min-height: 100vh; min-height: 100dvh;
+  min-height: calc(100vh - 61px); min-height: calc(100dvh - 61px);
   padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
   background: radial-gradient(ellipse 55% 45% at 50% 18%, rgb(255 255 255 / .11), transparent 70%), #080808;
   color: #fff; text-align: center;
@@ -19,7 +19,7 @@
   background-image: radial-gradient(1.5px 1.5px at 20% 30%, rgb(255 255 255 / .5), transparent), radial-gradient(1px 1px at 70% 20%, rgb(255 255 255 / .4), transparent), radial-gradient(1.5px 1.5px at 85% 65%, rgb(255 255 255 / .35), transparent);
   background-size: 310px 290px, 230px 250px, 370px 330px; animation: drift 14s ease-in-out infinite alternate;
 }
-.header { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 1184px; }
+
 .status { border: 1px solid #333; border-radius: 99px; padding: 6px 13px; font-size: 13px; color: #c4c4c4; }
 .stage { position: relative; width: 100%; max-width: 960px; height: clamp(250px, 44dvh, 410px); margin-top: auto; }
 .emblem { position: absolute; left: 50%; top: 50%; height: 100%; max-width: 76%; transform: translate(-50%, -50%) translate(calc(var(--px) * -10px), calc(var(--py) * -8px)); filter: drop-shadow(0 22px 30px rgb(0 0 0 / .8)) drop-shadow(0 0 28px rgb(255 255 255 / .12)); transition: transform .3s ease-out; }
