@@ -16,6 +16,6 @@ export default async function AuthPage({ params, searchParams }: {
   }
   return <section className="wrap page-shell max-w-md">
     <div className="page-heading"><h1>{titles[mode as keyof typeof titles]}</h1></div>
-    {mode === "terms" ? <div className="content-panel"><p>Use RoStack lawfully and respect other creators. Share work only when you own it or have permission, and provide any required attribution.</p></div> : <AuthForm mode={mode} invalidLink={(await searchParams).status === "invalid-link"} />}
+    {mode === "terms" ? <div className="content-panel"><p>Use RoStack lawfully and respect other creators. Share work only when you own it or have permission, and provide any required attribution.</p></div> : <AuthForm key={mode} mode={mode} invalidLink={(await searchParams).status === "invalid-link"} />}
   </section>;
 }

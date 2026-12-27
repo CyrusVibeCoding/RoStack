@@ -1,19 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { AtSign } from "lucide-react";
+import { FloatingInput } from "./floating-input";
 import { submitAuth } from "@/app/auth/actions";
 
 export function AuthForm({ mode, invalidLink }: { mode: string; invalidLink: boolean }) {
-  const [state, action, pending] = useActionState(submitAuth.bind(null, mode), { message: "" });
+  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [state, action, pending] = useActionState(async (previous: { message: string; success?: boolean }, data: FormData) => {
+    const result = await submitAuth(mode, previous, data);
+    if (result.success) {
+      setPassword("");
+      setConfirm("");
+    }
+    return result;
+  }, { message: "" });
   const register = mode === "register";
   const login = mode === "login";
   const recovery = mode === "recover";
-  return <form action={action} className="content-panel form-panel">
-    {mode !== "update" && <label className="field">Email<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>}
-    {register && <label className="field">Username<input name="username" autoComplete="username" pattern="[A-Za-z0-9_]{3,24}" required /></label>}
-    {!recovery && <label className="field">Password<input name="password" type="password" autoComplete={login ? "current-password" : "new-password"} required /></label>}
-    {(register || mode === "update") && <label className="field">Confirm password<input name="confirm" type="password" autoComplete="new-password" required /></label>}
+  return <form action={action} className="content-panel grid gap-5">
+    {mode !== "update" && <FloatingInput name="email" type="email" label="Email" autoComplete="email"
+      value={email} onChange={setEmail} maxLength={254} required />}
+    {register && <FloatingInput name="username" label="Username" icon={<AtSign />} autoComplete="username"
+      value={username} onChange={setUsername} pattern="[A-Za-z0-9_]{3,24}" hint="3–24 letters, numbers or underscores." required />}
+    {!recovery && <FloatingInput name="password" type="password" label={mode === "update" ? "New password" : "Password"}
+      autoComplete={login ? "current-password" : "new-password"} value={password} onChange={setPassword} required />}
+    {(register || mode === "update") && <FloatingInput name="confirm" type="password" label="Confirm password"
+      autoComplete="new-password" value={confirm} onChange={setConfirm} required />}
     {login && <label className="ownership"><input name="remember" type="checkbox" defaultChecked /> Remember me</label>}
     {register && <label className="ownership"><input name="terms" type="checkbox" required /><span>I accept the <Link className="underline" href="/auth/terms" target="_blank">RoStack account terms</Link>.</span></label>}
     {(state.message || invalidLink) && <p role={state.success ? "status" : "alert"}>{state.message || "This email link is invalid or expired. Request a fresh link."}</p>}
