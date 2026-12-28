@@ -2,9 +2,10 @@
 
 import { FloatingInput } from "@/components/ui/floating-input";
 
+import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { BadgeCheck, Bookmark, ChevronDown, Download, Search, Sparkles, X } from "lucide-react";
+import { BadgeCheck, Bookmark, ChevronDown, PackageOpen, Search, Sparkles, X } from "lucide-react";
 import { IconWall } from "@/components/gallery/icon-wall";
 import { ResourceGrid } from "@/components/resource/resource-card";
 import { useLibrary } from "@/components/ui/library-provider";
@@ -13,7 +14,7 @@ import type { Resource } from "@/lib/catalog-types";
 
 const sorting = [
   { value: "recent", label: "Most recent" },
-  { value: "popular", label: "Most popular" },
+  { value: "popular", label: "Most liked" },
   { value: "saved", label: "Most saved" },
 ];
 
@@ -55,14 +56,13 @@ function ExplorerView({ embedded, home, initialCategory, initialQuery, initialSa
   const [verified, setVerified] = useState(false);
   const [prompt, setPrompt] = useState(false);
   const [savedOnly, setSavedOnly] = useState(initialSaved);
-  const [expanded, setExpanded] = useState(false);
   const { saved } = useLibrary();
   const reducedMotion = useReducedMotion();
 
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const filtered = resources.filter((item) => {
     const creator = item.creator;
-    const text = [item.title, item.description, categoryFor(item.category).label, item.type, creator?.name, ...item.tags].join(" ").toLowerCase();
+    const text = [item.title, item.description, categoryFor(item.category).label, item.type, creator.name, "@" + creator.id, ...item.tags].join(" ").toLowerCase();
     return terms.every((term) => text.includes(term))
       && (category === "all" || item.category === category)
       && (!type || item.type === type)
@@ -76,12 +76,18 @@ function ExplorerView({ embedded, home, initialCategory, initialQuery, initialSa
   if (sort === "popular") filtered.sort((a, b) => b.likes - a.likes);
   if (sort === "saved") filtered.sort((a, b) => b.saves - a.saves);
   const hasFilter = Boolean(terms.length || category !== "all" || type || difficulty || access || verified || prompt || savedOnly);
-  const [limit, setLimit] = useState(8);
-  const visible = embedded ? filtered.slice(0, limit) : home && !expanded && !hasFilter ? filtered.slice(0, 10) : filtered;
+  const pageSize = embedded ? 8 : home ? 10 : 24;
+  const filters = JSON.stringify([query, category, sort, type, difficulty, access, verified, prompt, savedOnly]);
+  const [pagination, setPagination] = useState({ filters, limit: pageSize });
+  const limit = pagination.filters === filters ? pagination.limit : pageSize;
+  const visible = filtered.slice(0, limit);
+  const catalogEmpty = !resources.length;
+  const savedCount = savedOnly ? resources.filter(item => saved.includes(item.id)).length : 0;
 
   function reset() {
     setQuery(""); setCategory("all"); setSort("recent"); setType(""); setDifficulty(""); setAccess("");
-    setVerified(false); setPrompt(false); setSavedOnly(false); setExpanded(false);
+    setVerified(false); setPrompt(false); setSavedOnly(false);
+    setPagination({ filters: "", limit: pageSize });
   }
 
   function submit(event: FormEvent) {
@@ -124,15 +130,16 @@ function ExplorerView({ embedded, home, initialCategory, initialQuery, initialSa
       </div>
       <div className="results-heading">
         <div className="result-count" aria-live="polite"><strong>{filtered.length}</strong> {filtered.length === 1 ? "resource" : "resources"}{hasFilter && <button type="button" onClick={reset} className="clear-filters">Clear filters <X size={12} /></button>}</div>
-        <FilterToggle active={savedOnly} change={() => setSavedOnly(!savedOnly)}><Bookmark size={14} /> Saved{savedOnly && <span>{saved.length}</span>}</FilterToggle>
+        <FilterToggle active={savedOnly} change={() => setSavedOnly(!savedOnly)}><Bookmark size={14} /> Saved{savedOnly && <span>{savedCount}</span>}</FilterToggle>
       </div>
       {visible.length ? <ResourceGrid items={visible} eager /> : <div className="empty-state">
-        {savedOnly ? <Bookmark size={27} /> : <Search size={27} />}
-        <h2>{savedOnly && !saved.length ? "Your saved resources will appear here" : "No resources found"}</h2>
-        <p>{savedOnly && !saved.length ? "Bookmark resources to come back to them later." : "Try another search or update your filters."}</p>
-        <button className="button" onClick={reset}>Browse all resources</button>
+        {catalogEmpty ? <PackageOpen size={27} aria-hidden="true" /> : savedOnly ? <Bookmark size={27} aria-hidden="true" /> : <Search size={27} aria-hidden="true" />}
+        <h2>{catalogEmpty ? "Nothing here just yet." : savedOnly && !savedCount ? "Your saved resources will appear here." : "No resources found."}</h2>
+        <p>{catalogEmpty ? "Be one of the first creators to share something." : savedOnly && !savedCount ? "Bookmark resources to come back to them later." : "Try another search or update your filters."}</p>
+        {catalogEmpty ? !embedded && <Link className="button primary" href="/upload">Upload a resource</Link>
+          : <button className="button" type="button" onClick={reset}>Browse all resources</button>}
       </div>}
-      {visible.length < filtered.length && <div className="load-more"><button className="button" type="button" onClick={() => embedded ? setLimit(limit + 8) : setExpanded(true)}>{embedded ? "Show more resources" : "Show all " + filtered.length + " resources"} <ChevronDown size={15} /></button></div>}
+      {visible.length < filtered.length && <div className="load-more"><button className="button" type="button" onClick={() => setPagination({ filters, limit: limit + pageSize })}>Show more resources <ChevronDown size={15} /></button></div>}
     </section>
   </>;
 }

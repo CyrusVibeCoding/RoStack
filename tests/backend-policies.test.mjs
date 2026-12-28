@@ -47,12 +47,26 @@ const rejects = (query, expected = /permission denied|row-level security|violate
 
 await sql(`insert into auth.users(id,raw_user_meta_data) values ('${ids.alice}','{"username":"alice"}'), ('${ids.bob}','{"username":"bob"}');`);
 await role("anon");
-assert.equal(await count("public.resources"), 18);
-assert.equal(await count("public.creators"), 9);
+assert.equal(await count("public.resources"), 0);
+assert.equal(await count("public.creators"), 0);
 await rejects("select * from public.profiles");
 await rejects("select account_id from public.creators");
 await rejects("select * from public.resource_reports");
 assert.equal(await count("storage.objects"), 0);
+
+await sql("reset role;");
+await sql(`
+  insert into public.creators (id, username, name, is_demo, verified)
+  values ('00000000-0000-4000-8000-000000000001', 'catalog_fixture', 'Catalog fixture', true, true);
+  insert into public.resources (creator_id, slug, title, description, category, type, difficulty, ownership_confirmed, status, published_at)
+  values ('00000000-0000-4000-8000-000000000001', 'catalog-fixture', 'Catalog fixture', 'This fixture models an older database.', 'builder', 'Template', 'Beginner', true, 'published', now());
+`);
+await role("anon");
+assert.equal(await count("public.creators"), 0);
+assert.equal(await count("public.resources"), 0);
+await role("service_role");
+assert.equal(await count("public.creators where is_demo"), 1);
+assert.equal(await count("public.resources where slug='catalog-fixture'"), 1);
 
 await account("alice");
 assert.equal(await count("public.profiles"), 1);
@@ -88,6 +102,12 @@ assert.deepEqual(await q(`select public.rostack_publish('${ids.draft}','${ids.al
 
 await account("bob");
 assert.equal(await count("public.resources where slug='test-resource'"), 1);
+assert.deepEqual(await q(`select resource_count::int as n from public.rostack_published_counts(array['${ids.alice}'::uuid])`), [{ n: 1 }]);
+await rejects(`select public.rostack_count_download('${ids.draft}')`);
+await role("service_role");
+await sql(`select public.rostack_count_download('${ids.draft}');`);
+await account("bob");
+assert.equal(await count("public.resources where slug='test-resource' and download_requests=1"), 1);
 assert.equal((await q("update public.resources set title='Blocked title' where slug='test-resource' returning id")).length, 0);
 await rejects("select object_path from public.resource_files");
 await sql(`
@@ -146,5 +166,5 @@ await rejects("insert into public.post_likes(post_id) select id from public.crea
 await sql("delete from public.post_likes;");
 assert.equal(await count("public.creator_posts where likes=0"), 1);
 
-console.log("Passed catalog import, account isolation, storage ownership, publishing, social state, reports and moderation.");
+console.log("Passed empty catalog, account isolation, storage ownership, publishing, social state, reports and moderation.");
 await db.close();

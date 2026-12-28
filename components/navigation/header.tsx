@@ -7,13 +7,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowDownRight, ArrowRight, Bell, ChevronDown, Menu, Moon, Search, Sun, X } from "lucide-react";
 import { categoryFor, categories } from "@/lib/categories";
-import type { Resource } from "@/lib/catalog-types";
+import { getSearchSuggestions } from "@/app/search-actions";
 import { Brand } from "@/components/ui/brand";
 import { Dialog } from "@/components/ui/dialog";
 import { DiscordIcon, discordInvite } from "@/components/ui/discord";
 import { useLibrary } from "@/components/ui/library-provider";
 
-export function Header({ authenticated = false, resources }: { authenticated?: boolean; resources: Pick<Resource, "slug" | "title" | "category" | "tags">[] }) {
+export function Header({ authenticated = false }: { authenticated?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const { theme, toggleTheme } = useLibrary();
@@ -21,6 +21,22 @@ export function Header({ authenticated = false, resources }: { authenticated?: b
   const [mobile, setMobile] = useState(false);
   const [dialog, setDialog] = useState<"search" | "notifications" | null>(null);
   const [query, setQuery] = useState("");
+  const [resources, setResources] = useState<Awaited<ReturnType<typeof getSearchSuggestions>> | null>(null);
+  const [searchFailed, setSearchFailed] = useState(false);
+
+  useEffect(() => {
+    if (dialog !== "search") return;
+    let active = true;
+    getSearchSuggestions().then(items => {
+      if (active) {
+        setResources(items);
+        setSearchFailed(false);
+      }
+    }).catch(() => {
+      if (active) setSearchFailed(true);
+    });
+    return () => { active = false; };
+  }, [dialog, authenticated]);
 
   useEffect(() => {
     const breakpoint = window.matchMedia("(max-width: 880px)");
@@ -57,8 +73,8 @@ export function Header({ authenticated = false, resources }: { authenticated?: b
   }
 
   const suggestions = query.trim()
-    ? resources.filter((item) => [item.title, categoryFor(item.category).label, ...item.tags].join(" ").toLowerCase().includes(query.trim().toLowerCase())).slice(0, 5)
-    : resources.slice(0, 4);
+    ? (resources ?? []).filter((item) => [item.title, categoryFor(item.category).label, ...item.tags].join(" ").toLowerCase().includes(query.trim().toLowerCase())).slice(0, 5)
+    : (resources ?? []).slice(0, 4);
 
   const categoryList = categoryOpen && <div className="category-menu" id="nav-category-list">
     {categories.map(({ id, label, icon: Icon }) => <Link key={id} href={"/explore" + (id === "all" ? "" : "?category=" + id)} onClick={closeMenus}><Icon size={15} /> {label}</Link>)}
@@ -116,7 +132,9 @@ export function Header({ authenticated = false, resources }: { authenticated?: b
           {suggestions.map((item) => <li key={item.slug}><Link onClick={closeMenus} href={"/resource/" + item.slug}>
             <span>{item.title}<small>{categoryFor(item.category).label}</small></span><ArrowDownRight size={16} />
           </Link></li>)}
-          {!suggestions.length && <li className="muted py-3 text-sm">No matching resources.</li>}
+          {searchFailed ? <li className="muted py-3 text-sm" role="status">Suggestions are unavailable. You can still submit your search.</li>
+            : !resources ? <li className="muted py-3 text-sm" role="status">Loading suggestions…</li>
+            : !suggestions.length && <li className="muted py-3 text-sm">No matching resources.</li>}
         </ul>
       </>}
     </Dialog>

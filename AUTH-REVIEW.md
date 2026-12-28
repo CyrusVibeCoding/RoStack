@@ -4,7 +4,7 @@
 
 Use the existing Marketplace environment variables on Vercel. The app accepts `NEXT_PUBLIC_SUPABASE_URL` with `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The routes that verify uploads and sign media use `SUPABASE_SECRET_KEY` or the legacy `SUPABASE_SERVICE_ROLE_KEY` exclusively on the server.
 
-Apply the migrations in `supabase/migrations` in chronological order. Then import the three demo attachments into their private bucket with `node --env-file=<deployment-env> scripts/import-demo-assets.mjs <project-hostname>`. Use an isolated project for previews that run write tests. Vercel's existing Marketplace configuration assigns the production project to both Preview and Production.
+Apply the migrations in `supabase/migrations` in chronological order. Apply the genuine catalog migration before deploying the catalog UI. The original upload RPC migration no longer seeds fresh databases. Older installations can identify legacy rows by `creators.is_demo = true` and the resources referencing those creator IDs. The catalog excludes those rows while retaining their records and interaction history. Download requests are recorded when the API issues a signed attachment link. Historical transfers cannot be counted from the existing schema. Use an isolated project for previews that run write tests. Vercel's existing Marketplace configuration assigns the production project to both Preview and Production.
 
 ## Authentication
 

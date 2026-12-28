@@ -12,7 +12,7 @@ export default async function ModerationPreview({ params }: { params: Promise<{ 
   const { slug } = await params;
   const admin = storageAdmin();
   const { data: entry, error } = await admin.from("resources")
-    .select("id,creator_id,title,description,credits,prompt,demo_image,resource_files!resource_files_resource_id_fkey(kind,object_path,position)")
+    .select("id,creator_id,title,description,credits,prompt,resource_files!resource_files_resource_id_fkey(kind,object_path,position)")
     .eq("slug", slug).eq("status", "hidden").maybeSingle();
   if (error) throw new Error("Could not load hidden resource.");
   if (!entry) notFound();
@@ -30,7 +30,6 @@ export default async function ModerationPreview({ params }: { params: Promise<{ 
       <p>{entry.description}</p>
       {entry.credits && <p>Credits: {entry.credits}</p>}
       {entry.prompt && <pre className="prompt-text">{entry.prompt}</pre>}
-      {entry.demo_image && <Image src={entry.demo_image} alt="Resource preview" width={740} height={500} />}
       {previews.map(({ kind, path, url }) => !url ? null : kind === "images"
         ? <Image key={path} src={url} alt="Resource preview" width={740} height={500} referrerPolicy="no-referrer" unoptimized />
         : <video key={path} src={url} className="resource-video" controls playsInline preload="metadata" />)}

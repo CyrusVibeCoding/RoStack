@@ -49,7 +49,7 @@ export function ResourceDetail({ resource, creator, related, comments }: { resou
     </div>
     <div className="detail-layout">
       <div className="detail-column">
-        <section aria-label="Image gallery" className="detail-gallery">
+        {image && <section aria-label="Image gallery" className="detail-gallery">
           <button className={"detail-image " + (galleryView === "detail" ? "detail-crop" : "")} onClick={() => setZoom(true)} aria-label="Open full preview">
             <Image src={image} alt={resource.title + " preview"} fill sizes="(min-width: 980px) 820px, 95vw" priority />
             <span className="image-expand"><Expand size={18} /></span>
@@ -59,7 +59,7 @@ export function ResourceDetail({ resource, creator, related, comments }: { resou
             {resource.images.length > 1 && resource.images.map((url, index) => <button key={url} className="button" type="button" aria-pressed={activeImage === index} onClick={() => setActiveImage(index)}>Image {index + 1}</button>)}
             <button className="button" aria-pressed={galleryView === "detail"} onClick={() => setGalleryView("detail")}>Detail crop</button>
           </div>
-        </section>
+        </section>}
         {resource.videos.map((url, index) => <section key={url} className="content-panel"><h2>Video preview {resource.videos.length > 1 ? index + 1 : ""}</h2><video className="resource-video" src={url} controls playsInline preload="metadata" /></section>)}
         <section className="content-panel"><h2>About this resource</h2><p>{resource.description}</p>{resource.credits && <p>Credits: {resource.credits}</p>}<div className="tag-row">{resource.tags.map((tag) => <Link className="tag" key={tag} href={"/explore?q=" + encodeURIComponent(tag)}>{tag}</Link>)}</div></section>
         <PromptSection resource={resource} showReference={() => setZoom(true)} />
@@ -68,7 +68,7 @@ export function ResourceDetail({ resource, creator, related, comments }: { resou
       <aside className="detail-aside">
         <section className="content-panel">
           <h2>Resource details</h2>
-          <dl className="facts"><div><dt>Type</dt><dd>{resource.type}</dd></div><div><dt>Difficulty</dt><dd>{resource.difficulty}</dd></div><div><dt>Uploaded</dt><dd>{displayDate(resource.uploaded)}</dd></div><div><dt><Eye size={15} /> Views</dt><dd>{compactCount(resource.views)}</dd></div><div><dt><Bookmark size={14} /> Saves</dt><dd>{compactCount(resource.saves)}</dd></div></dl>
+          <dl className="facts"><div><dt>Type</dt><dd>{resource.type}</dd></div><div><dt>Difficulty</dt><dd>{resource.difficulty}</dd></div><div><dt>Uploaded</dt><dd>{displayDate(resource.uploaded)}</dd></div><div><dt><Eye size={15} /> Views</dt><dd>{compactCount(resource.views)}</dd></div><div><dt><Bookmark size={14} /> Saves</dt><dd>{compactCount(resource.saves)}</dd></div>{resource.file && resource.download_requests !== null && <div><dt><Download size={14} /> Recorded download requests</dt><dd>{resource.download_requests.toLocaleString("en")}</dd></div>}</dl>
         </section>
         <section className="content-panel">
           <h2>Creator</h2>
@@ -79,10 +79,10 @@ export function ResourceDetail({ resource, creator, related, comments }: { resou
         <Report resource={resource} />
       </aside>
     </div>
-    <section className="home-section related-section"><div className="section-heading"><h2>Related resources</h2><Link href={"/explore?category=" + resource.category}>View category <ArrowUpRight size={15} /></Link></div><ResourceGrid items={related} /></section>
-    <Dialog title={resource.title} open={zoom} close={() => setZoom(false)} className="image-dialog">
+    {related.length > 0 && <section className="home-section related-section"><div className="section-heading"><h2>Related resources</h2><Link href={"/explore?category=" + resource.category}>View category <ArrowUpRight size={15} /></Link></div><ResourceGrid items={related} /></section>}
+    {image && <Dialog title={resource.title} open={zoom} close={() => setZoom(false)} className="image-dialog">
       <Image src={image} alt={resource.title + " reference image"} width={740} height={500} />
-    </Dialog>
+    </Dialog>}
   </div>;
 }
 
@@ -106,13 +106,13 @@ function PromptSection({ resource, showReference }: { resource: Resource; showRe
     </div>
     {prompt ? <>
       <div className="tag-row"><span className="tag">Codex</span><span className="tag">Claude</span></div>
-      <p>Attach the reference image with the prompt and add any project-specific constraints.</p>
+      <p>{resource.image ? "Attach the reference image with the prompt and add any project-specific constraints." : "Add any project-specific constraints to the prompt."}</p>
       <pre className="prompt-text" tabIndex={0}>{prompt}</pre>
       {copyState === "failed" && <p role="status">Clipboard access is unavailable. You can select and copy the prompt above.</p>}
-      <button type="button" className="prompt-reference" onClick={showReference}>
+      {resource.image && <button type="button" className="prompt-reference" onClick={showReference}>
         <Image src={resource.image} alt="" width={70} height={47} />
         <span>Reference image <Expand size={14} /></span>
-      </button>
+      </button>}
     </> : <p>This resource has no implementation prompt.</p>}
   </section>;
 }

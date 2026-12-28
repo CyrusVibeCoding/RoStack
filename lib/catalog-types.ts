@@ -8,7 +8,7 @@ export type Creator = {
   discipline: string;
   avatar: string | null;
   verified: boolean;
-  demo: boolean;
+  specialties: string;
   followers: number;
   following: number;
 };
@@ -30,7 +30,9 @@ export type Resource = {
   views: number;
   free: boolean;
   uploaded: string;
-  image: string;
+  published: string;
+  download_requests: number | null;
+  image: string | undefined;
   images: string[];
   videos: string[];
   file: boolean;

@@ -55,7 +55,7 @@ export function CreatorProfile({ creator, items, details, posts }: {
     <div className="creator-head">
       <Avatar creator={creator} size={132} />
       <div>
-        <h1>{creator.name} {creator.verified && !creator.demo && <Verified />}</h1>
+        <h1>{creator.name} {creator.verified && <Verified />}</h1>
         <p>@{creator.id}</p>
         <p>{creator.discipline}{details?.specialties && " · " + details.specialties}</p>
       </div>

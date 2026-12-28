@@ -1,6 +1,6 @@
 # RoStack
 
-RoStack is a Next.js App Router library for Roblox developers. Supabase provides Auth, the resource catalog, creator profiles, social interactions, moderation, and private file storage. The startup catalog includes 18 demo resources and nine demo creators.
+RoStack is a Next.js App Router library for Roblox developers. Supabase provides Auth, the resource catalog, creator profiles, social interactions, moderation, and private file storage.
 
 ## Development
 
