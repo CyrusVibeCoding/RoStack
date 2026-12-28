@@ -12,7 +12,7 @@ export const categories = [
   { id: "3d-models", label: "3D Models", icon: Box },
   { id: "game-systems", label: "Game Systems", icon: Blocks },
   { id: "audio", label: "Audio", icon: Waves },
-  { id: "ai-prompts", label: "AI Prompts", icon: WandSparkles },
+  { id: "ai-prompts", label: "AI Recreation Prompts", icon: WandSparkles },
 ] as const;
 
 export type Category = Exclude<(typeof categories)[number]["id"], "all">;

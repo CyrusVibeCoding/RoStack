@@ -23,6 +23,7 @@ type Props = {
   autoFocus?: boolean;
   error?: string;
   hint?: string;
+  placeholder?: string;
   id?: string;
   rows?: number;
 };

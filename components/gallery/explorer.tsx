@@ -126,7 +126,7 @@ function ExplorerView({ embedded, home, initialCategory, initialQuery, initialSa
         <SelectFilter label="Resource type" value={type} options={[{ label: "Resource type", value: "" }, ...resourceTypes.map((value) => ({ label: value, value }))]} change={setType} />
         <SelectFilter label="Difficulty" value={difficulty} options={[{ label: "Difficulty", value: "" }, ...difficulties.map((value) => ({ label: value, value }))]} change={setDifficulty} />
         <SelectFilter label="Free or downloadable" value={access} options={[{ label: "Free / downloadable", value: "" }, { label: "Free resources", value: "free" }, { label: "Downloadable", value: "download" }]} change={setAccess} />
-        <FilterToggle active={prompt} change={() => setPrompt(!prompt)}><Sparkles size={14} /> AI prompt available</FilterToggle>
+        <FilterToggle active={prompt} change={() => setPrompt(!prompt)}><Sparkles size={14} /> AI Recreation Prompt available</FilterToggle>
       </div>
       <div className="results-heading">
         <div className="result-count" aria-live="polite"><strong>{filtered.length}</strong> {filtered.length === 1 ? "resource" : "resources"}{hasFilter && <button type="button" onClick={reset} className="clear-filters">Clear filters <X size={12} /></button>}</div>

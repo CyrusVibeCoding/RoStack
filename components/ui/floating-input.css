@@ -19,6 +19,8 @@
 @keyframes float-hop { 40% { transform: translateY(-3px); } }
 .float-control { display: block; width: 100%; min-width: 0; height: 56px; padding: 0 16px 0 var(--inset); color: var(--fg); caret-color: var(--float-focus); font-size: 15px; background: transparent; border: 0; border-radius: 11px; }
 .float-control:focus { outline: none; }
+.float-control::placeholder { color: var(--muted); }
+.float-field[data-up=false] .float-control::placeholder { color: transparent; }
 textarea.float-control { height: auto; min-height: 100px; padding-block: 18px 12px; resize: vertical; line-height: 1.55; }
 .float-field[data-action=true] .float-control { padding-right: 44px; }
 .float-leading,.float-action { position: absolute; top: 6px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--text); }

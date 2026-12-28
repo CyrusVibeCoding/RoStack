@@ -1,6 +1,7 @@
 "use server";
 
 import { accountContext } from "@/lib/catalog";
+import { refresh } from "next/cache";
 import type { Collection } from "@/lib/catalog-types";
 import { uuidPattern } from "@/lib/identifiers";
 import { storageAdmin } from "@/lib/supabase/admin";
@@ -24,6 +25,7 @@ export async function setSocial(collection: Collection, id: string, active: bool
   if (error && (!active || error.code !== "23505")) {
     return error.code === "23503" ? "Complete your developer profile first." : "Your change could not be saved.";
   }
+  if (collection !== "following") refresh();
   return null;
 }
 

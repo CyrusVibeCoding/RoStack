@@ -150,8 +150,7 @@ export function UploadForm() {
           <ResourceField name="tags" hint="Optional. e.g. modular, sci-fi, environment" />
         </section>
         <section className="content-panel form-panel">
-          <h2>AI implementation prompt <small>Optional</small></h2>
-          <ResourceField name="prompt" hint="Include implementation steps, constraints, and how to verify the result." />
+          <ResourceField name="prompt" />
         </section>
         <section className="content-panel form-panel">
           <h2>Ownership and attribution</h2>

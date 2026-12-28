@@ -3,22 +3,23 @@
 import Image from "next/image";
 import Link from "next/link";
 import { FloatingInput, FormField } from "@/components/ui/floating-input";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { recordView, removeComment, submitComment, submitReport } from "@/app/library-actions";
-import { ArrowLeft, ArrowUpRight, Bookmark, Check, Copy, Download, Expand, Eye, Heart, MessageSquare, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Bookmark, ChevronDown, Copy, Download, Expand, Eye, Heart, MessageSquare, Sparkles } from "lucide-react";
 import { Avatar, Verified } from "@/components/creators/avatar";
 import { Dialog } from "@/components/ui/dialog";
 import { useLibrary } from "@/components/ui/library-provider";
 import { ResourceGrid } from "@/components/resource/resource-card";
+import { ResourceMediaCarousel } from "@/components/resource/resource-media-carousel";
 import { categoryFor } from "@/lib/categories";
 import { compactCount, displayDate } from "@/lib/utils";
 import type { Comment, Creator, Resource } from "@/lib/catalog-types";
 
 export function ResourceDetail({ resource, creator, related, comments }: { resource: Resource; creator: Creator; related: Resource[]; comments: Comment[] }) {
-  const { saved, liked, toggle, userId } = useLibrary();
-  const [activeImage, setActiveImage] = useState(0);
-  const image = resource.images[activeImage] ?? resource.image;
+  const { saved, liked, toggle, userId, reactionCount, reactionPending } = useLibrary();
+  const [zoomImage, setZoomImage] = useState<string | null>(null);
+  const images = resource.images.length ? resource.images : resource.image ? [resource.image] : [];
   useEffect(() => {
     try {
       const key = "rostack:view:" + resource.id;
@@ -27,48 +28,35 @@ export function ResourceDetail({ resource, creator, related, comments }: { resou
       void recordView(resource.id).catch(() => sessionStorage.removeItem(key));
     } catch { /* View counting is optional when storage is unavailable. */ }
   }, [resource.id]);
-  const [zoom, setZoom] = useState(false);
-  const [galleryView, setGalleryView] = useState<"preview" | "detail">("preview");
   const category = categoryFor(resource.category);
   const isLiked = liked.includes(resource.id);
   const isSaved = saved.includes(resource.id);
+  const likeCount = reactionCount("liked", resource.id, resource.likes);
+  const saveCount = reactionCount("saved", resource.id, resource.saves);
 
   return <div className="wrap page-shell">
     <Link href="/explore" className="back-link"><ArrowLeft size={15} /> Explore resources</Link>
     <div className="detail-header">
-      <div>
-        <Link href={"/explore?category=" + resource.category} className="tag"><category.icon size={14} /> {category.label}</Link>
-        <h1>{resource.title}</h1>
-        <Link className="detail-creator" href={"/creators/" + creator.id}><Avatar creator={creator} size={29} /> {creator.name} {creator.verified && <Verified />}</Link>
-      </div>
-      <div className="detail-actions">
-        <button className="button" aria-pressed={isLiked} onClick={() => toggle("liked", resource.id)}><Heart size={17} fill={isLiked ? "currentColor" : "none"} /> <span>{compactCount(resource.likes)} likes</span></button>
-        <button className="button" aria-pressed={isSaved} onClick={() => toggle("saved", resource.id)}><Bookmark size={16} fill={isSaved ? "currentColor" : "none"} /> {isSaved ? "Saved" : "Save"}</button>
-        {resource.file && <a className="button primary" href={"/api/download/" + resource.slug}><Download size={16} /> Download</a>}
-      </div>
+      <Link href={"/explore?category=" + resource.category} className="tag"><category.icon size={14} /> {category.label}</Link>
+      <h1>{resource.title}</h1>
+      <Link className="detail-creator" href={"/creators/" + creator.id}><Avatar creator={creator} size={29} /> {creator.name} {creator.verified && <Verified />}</Link>
     </div>
     <div className="detail-layout">
+      <div className="detail-actions">
+        <button type="button" className="button" aria-pressed={isLiked} aria-disabled={reactionPending("liked", resource.id)} onClick={() => toggle("liked", resource.id)}><Heart size={17} fill={isLiked ? "currentColor" : "none"} /> <span>{likeCount.toLocaleString("en")} {likeCount === 1 ? "like" : "likes"}</span></button>
+        <button type="button" className="button" aria-pressed={isSaved} aria-disabled={reactionPending("saved", resource.id)} onClick={() => toggle("saved", resource.id)}><Bookmark size={16} fill={isSaved ? "currentColor" : "none"} /> {isSaved ? "Saved" : "Save"}</button>
+        {resource.file && <a className="button primary" href={"/api/download/" + resource.slug}><Download size={16} /> Download</a>}
+      </div>
       <div className="detail-column">
-        {image && <section aria-label="Image gallery" className="detail-gallery">
-          <button className={"detail-image " + (galleryView === "detail" ? "detail-crop" : "")} onClick={() => setZoom(true)} aria-label="Open full preview">
-            <Image src={image} alt={resource.title + " preview"} fill sizes="(min-width: 980px) 820px, 95vw" priority />
-            <span className="image-expand"><Expand size={18} /></span>
-          </button>
-          <div className="gallery-tabs" aria-label="Preview views">
-            <button className="button" aria-pressed={galleryView === "preview"} onClick={() => setGalleryView("preview")}>Full preview</button>
-            {resource.images.length > 1 && resource.images.map((url, index) => <button key={url} className="button" type="button" aria-pressed={activeImage === index} onClick={() => setActiveImage(index)}>Image {index + 1}</button>)}
-            <button className="button" aria-pressed={galleryView === "detail"} onClick={() => setGalleryView("detail")}>Detail crop</button>
-          </div>
-        </section>}
-        {resource.videos.map((url, index) => <section key={url} className="content-panel"><h2>Video preview {resource.videos.length > 1 ? index + 1 : ""}</h2><video className="resource-video" src={url} controls playsInline preload="metadata" /></section>)}
+        <ResourceMediaCarousel title={resource.title} images={images} videos={resource.videos} openImage={setZoomImage} />
         <section className="content-panel"><h2>About this resource</h2><p>{resource.description}</p>{resource.credits && <p>Credits: {resource.credits}</p>}<div className="tag-row">{resource.tags.map((tag) => <Link className="tag" key={tag} href={"/explore?q=" + encodeURIComponent(tag)}>{tag}</Link>)}</div></section>
-        <PromptSection resource={resource} showReference={() => setZoom(true)} />
+        <PromptSection resource={resource} references={images} showReference={setZoomImage} />
         <Comments resource={resource} entries={comments} />
       </div>
       <aside className="detail-aside">
         <section className="content-panel">
           <h2>Resource details</h2>
-          <dl className="facts"><div><dt>Type</dt><dd>{resource.type}</dd></div><div><dt>Difficulty</dt><dd>{resource.difficulty}</dd></div><div><dt>Uploaded</dt><dd>{displayDate(resource.uploaded)}</dd></div><div><dt><Eye size={15} /> Views</dt><dd>{compactCount(resource.views)}</dd></div><div><dt><Bookmark size={14} /> Saves</dt><dd>{compactCount(resource.saves)}</dd></div>{resource.file && resource.download_requests !== null && <div><dt><Download size={14} /> Recorded download requests</dt><dd>{resource.download_requests.toLocaleString("en")}</dd></div>}</dl>
+          <dl className="facts"><div><dt>Type</dt><dd>{resource.type}</dd></div><div><dt>Difficulty</dt><dd>{resource.difficulty}</dd></div><div><dt>Uploaded</dt><dd>{displayDate(resource.uploaded)}</dd></div><div><dt><Eye size={15} /> Views</dt><dd>{compactCount(resource.views)}</dd></div><div><dt><Bookmark size={14} /> Saves</dt><dd>{saveCount.toLocaleString("en")}</dd></div>{resource.file && resource.download_requests !== null && <div><dt><Download size={14} /> Recorded download requests</dt><dd>{resource.download_requests.toLocaleString("en")}</dd></div>}</dl>
         </section>
         <section className="content-panel">
           <h2>Creator</h2>
@@ -80,40 +68,97 @@ export function ResourceDetail({ resource, creator, related, comments }: { resou
       </aside>
     </div>
     {related.length > 0 && <section className="home-section related-section"><div className="section-heading"><h2>Related resources</h2><Link href={"/explore?category=" + resource.category}>View category <ArrowUpRight size={15} /></Link></div><ResourceGrid items={related} /></section>}
-    {image && <Dialog title={resource.title} open={zoom} close={() => setZoom(false)} className="image-dialog">
-      <Image src={image} alt={resource.title + " reference image"} width={740} height={500} />
-    </Dialog>}
+    <Dialog title={resource.title} open={zoomImage !== null} close={() => setZoomImage(null)} className="image-dialog">
+      {zoomImage && <Image src={zoomImage} alt={resource.title + " enlarged image"} width={740} height={500} />}
+    </Dialog>
   </div>;
 }
 
-function PromptSection({ resource, showReference }: { resource: Resource; showReference: () => void }) {
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+function PromptSection({ resource, references, showReference }: { resource: Resource; references: string[]; showReference: (url: string) => void }) {
+  const [copying, setCopying] = useState(false);
+  const [copyMessage, setCopyMessage] = useState("");
+  const [expanded, setExpanded] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  const preview = useRef<HTMLDivElement>(null);
+  const promptText = useRef<HTMLPreElement>(null);
   const prompt = resource.prompt;
 
-  async function copy() {
+  useEffect(() => {
+    const container = preview.current;
+    const text = promptText.current;
+    if (!container || !text || expanded) return;
+    function measure() {
+      if (container && text) setOverflows(text.offsetHeight > container.clientHeight);
+    }
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(text);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [expanded, prompt]);
+
+  async function promptWithReferences() {
+    const urls = await Promise.all(references.map(async (image) => {
+      const response = await fetch(image + "?share=1");
+      if (!response.ok) throw new Error("Could not prepare reference link.");
+      const { url } = await response.json() as { url: string };
+      return url;
+    }));
+    return [prompt, "", "Reference images:", ...urls].join("\n");
+  }
+
+  async function copy(withReferences: boolean) {
     if (!prompt) return;
+    setCopying(true);
+    setCopyMessage("");
     try {
-      await navigator.clipboard.writeText(prompt);
-      setCopyState("copied");
+      if (withReferences && typeof ClipboardItem !== "undefined" && navigator.clipboard.write) {
+        // Safari requires the clipboard write to start within the click gesture.
+        await navigator.clipboard.write([new ClipboardItem({
+          "text/plain": promptWithReferences().then((text) => new Blob([text], { type: "text/plain" })),
+        })]);
+      } else {
+        await navigator.clipboard.writeText(withReferences ? await promptWithReferences() : prompt);
+      }
+      setCopyMessage(withReferences ? "Prompt and reference links copied. The links expire in 5 minutes." : "Prompt copied.");
     } catch {
-      setCopyState("failed");
+      setCopyMessage(withReferences
+        ? "Could not copy the prompt and reference links. Try again or download the images below."
+        : "Could not copy the prompt. You can select and copy it below.");
+    } finally {
+      setCopying(false);
     }
   }
 
+  if (!prompt) return null;
+
   return <section className="content-panel prompt-panel">
-    <div className="panel-title"><h2><Sparkles size={17} /> AI implementation prompt</h2>
-      {prompt && <button className="button" onClick={copy}>{copyState === "copied" ? <Check size={15} /> : <Copy size={15} />} {copyState === "copied" ? "Copied" : "Copy prompt"}</button>}
+    <div className="prompt-header">
+      <h2><Sparkles size={17} /> AI Recreation Prompt</h2>
+      <div className="prompt-actions">
+        <button type="button" className="button" disabled={copying} onClick={() => void copy(false)}><Copy size={15} /> Copy Prompt</button>
+        {references.length > 0 && <button type="button" className="button" disabled={copying} onClick={() => void copy(true)}><Copy size={15} /> Copy Prompt &amp; References</button>}
+      </div>
     </div>
-    {prompt ? <>
-      <div className="tag-row"><span className="tag">Codex</span><span className="tag">Claude</span></div>
-      <p>{resource.image ? "Attach the reference image with the prompt and add any project-specific constraints." : "Add any project-specific constraints to the prompt."}</p>
-      <pre className="prompt-text" tabIndex={0}>{prompt}</pre>
-      {copyState === "failed" && <p role="status">Clipboard access is unavailable. You can select and copy the prompt above.</p>}
-      {resource.image && <button type="button" className="prompt-reference" onClick={showReference}>
-        <Image src={resource.image} alt="" width={70} height={47} />
-        <span>Reference image <Expand size={14} /></span>
-      </button>}
-    </> : <p>This resource has no implementation prompt.</p>}
+    <div className="prompt-copy-status" role="status">{copyMessage}</div>
+    <div ref={preview} id="recreation-prompt-text" className="prompt-preview" data-collapsed={!expanded} data-fade={!expanded && overflows}>
+      <pre ref={promptText} className="prompt-text" tabIndex={expanded || !overflows ? 0 : undefined}>{prompt}</pre>
+    </div>
+    {overflows && <button type="button" className="button prompt-expand" aria-expanded={expanded} aria-controls="recreation-prompt-text" onClick={() => setExpanded(!expanded)}>
+      <ChevronDown size={15} aria-hidden="true" /> {expanded ? "Show less" : "Show full prompt"}
+    </button>}
+    {references.length > 0 && <ul className="prompt-references">
+      {references.map((url, index) => {
+        const label = "Reference image " + (index + 1);
+        return <li key={url}>
+          <button type="button" className="prompt-reference" onClick={() => showReference(url)}>
+            <Image src={url} alt="" width={70} height={47} />
+            <span>{label} <Expand size={14} aria-hidden="true" /></span>
+          </button>
+          <a className="button" href={url + "?download=1"} aria-label={"Download " + label.toLowerCase()}><Download size={15} /> Download</a>
+        </li>;
+      })}
+    </ul>}
   </section>;
 }
 

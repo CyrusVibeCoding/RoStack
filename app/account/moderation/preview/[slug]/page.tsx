@@ -29,7 +29,10 @@ export default async function ModerationPreview({ params }: { params: Promise<{ 
     <section className="content-panel form-panel">
       <p>{entry.description}</p>
       {entry.credits && <p>Credits: {entry.credits}</p>}
-      {entry.prompt && <pre className="prompt-text">{entry.prompt}</pre>}
+      {entry.prompt && <section>
+        <h2>AI Recreation Prompt</h2>
+        <pre className="prompt-text" tabIndex={0}>{entry.prompt}</pre>
+      </section>}
       {previews.map(({ kind, path, url }) => !url ? null : kind === "images"
         ? <Image key={path} src={url} alt="Resource preview" width={740} height={500} referrerPolicy="no-referrer" unoptimized />
         : <video key={path} src={url} className="resource-video" controls playsInline preload="metadata" />)}
