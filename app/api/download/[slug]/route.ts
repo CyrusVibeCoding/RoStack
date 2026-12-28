@@ -11,13 +11,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   if (!/^[a-z0-9][a-z0-9-]{2,110}$/.test(slug)) return new Response(null, { status: 404 });
   const admin = storageAdmin();
   const { data: entry, error } = await admin.from("resources")
-    .select("id,creator_id,creators!resources_creator_id_fkey!inner(is_demo),resource_files!resource_files_resource_id_fkey(kind,object_path,original_name)")
+    .select("id,creator_id,creators!resources_creator_id_fkey!inner(is_demo),resource_files!resource_files_resource_id_fkey(kind,object_path,original_name,origin_id)")
     .eq("status", "published").eq("creators.is_demo", false).eq("slug", slug).maybeSingle();
   if (error) return new Response(null, { status: 503 });
   if (!entry) return new Response(null, { status: 404 });
 
   const file = entry.resource_files.find((item) => item.kind === "assets");
-  if (!file || !file.object_path.startsWith(`${entry.creator_id}/${entry.id}/`)) {
+  if (!file || !file.object_path.startsWith(`${entry.creator_id}/${file.origin_id ?? entry.id}/`)) {
     return new Response(null, { status: 404 });
   }
   const { data } = await admin.storage.from("rostack-assets").createSignedUrl(file.object_path, 60, { download: file.original_name });

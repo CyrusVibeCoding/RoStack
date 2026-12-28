@@ -16,12 +16,12 @@ import { socialLink } from "@/lib/profile";
 import { compactCount, displayDate } from "@/lib/utils";
 import "./profile.css";
 
-const tabs = [["Overview", LayoutGrid], ["Resources", Box], ["Posts", MessageSquareText], ["About", Info]] as const;
+const tabs = [["Overview", LayoutGrid], ["Resources", Box], ["Skills", Sparkles], ["Posts", MessageSquareText], ["About", Info]] as const;
 type Tab = typeof tabs[number][0];
 type Details = { member_since: string | null; specialties: string; social_links: string[] };
 
-export function CreatorProfile({ creator, items, details, posts }: {
-  creator: Creator; items: Resource[]; details: Details | null; posts: Post[] | null;
+export function CreatorProfile({ creator, items, skills, details, posts }: {
+  creator: Creator; items: Resource[]; skills: Resource[]; details: Details | null; posts: Post[] | null;
 }) {
   const { following, toggle, userId } = useLibrary();
   const owner = userId === creator.uuid;
@@ -78,8 +78,8 @@ export function CreatorProfile({ creator, items, details, posts }: {
           {tabs.map(([name,Icon],index) => <button key={name} id={"profile-" + name} role="tab" aria-selected={tab === name}
             aria-controls="creator-panel" tabIndex={tab === name ? 0 : -1} onClick={() => setTab(name)}
             onKeyDown={e => {
-              const next = e.key === "ArrowRight" ? (index+1)%4 : e.key === "ArrowLeft" ? (index+3)%4 :
-                e.key === "Home" ? 0 : e.key === "End" ? 3 : -1;
+              const next = e.key === "ArrowRight" ? (index+1)%tabs.length : e.key === "ArrowLeft" ? (index+tabs.length-1)%tabs.length :
+                e.key === "Home" ? 0 : e.key === "End" ? tabs.length-1 : -1;
               if (next < 0) return;
               e.preventDefault();
               setTab(tabs[next][0]);
@@ -91,6 +91,7 @@ export function CreatorProfile({ creator, items, details, posts }: {
             {heading("Featured resources", items.length ? "Resources" : undefined)}
             {items.length ? <ResourceGrid items={featured} eager /> : <p className="profile-empty">No published resources yet. {owner && <Link href="/upload">Upload a resource</Link>}</p>}
           </section>}
+          {tab === "Skills" && (skills.length ? <ResourceGrid items={skills} /> : <p className="profile-empty">No published skills yet. {owner && <Link href="/upload?kind=skill">Publish a skill</Link>}</p>)}
           {tab === "Resources" && (items.length ? <Explorer embedded resources={items} /> : <p className="profile-empty">No published resources yet.</p>)}
           {(tab === "Posts" || tab === "Overview") && <section>
             {tab === "Overview" && heading("Recent posts", "Posts")}

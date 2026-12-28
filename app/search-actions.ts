@@ -7,5 +7,5 @@ export async function getSearchSuggestions() {
   if (!client || !user) return [];
   if (user.app_metadata.beta_access !== true && (await client.rpc("rostack_is_admin")).data !== true) return [];
 
-  return (await getResources()).map(({ slug, title, category, tags }) => ({ slug, title, category, tags }));
+  return (await getResources(undefined, "both")).map(({ slug, title, category, tags, listing_kind }) => ({ slug, title, category, tags, listing_kind }));
 }

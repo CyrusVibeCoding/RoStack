@@ -4,7 +4,7 @@ const types = {
   images: { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif" },
   videos: { mp4: "video/mp4", webm: "video/webm" },
   assets: { zip: "application/octet-stream", rbxm: "application/octet-stream", rbxmx: "application/octet-stream",
-    json: "application/octet-stream", txt: "application/octet-stream", csv: "application/octet-stream", md: "application/octet-stream" },
+    json: "application/octet-stream", txt: "application/octet-stream", csv: "application/octet-stream", markdown: "application/octet-stream", md: "application/octet-stream" },
 } satisfies Record<FileKind, Record<string, string>>;
 
 export const fileLimits = {

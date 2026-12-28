@@ -12,7 +12,7 @@ export async function ProfilePage({ username }: { username?: string }) {
     notFound();
   }
   const { creator, details } = profile;
-  const [items, posts] = await Promise.all([getResources(creator.uuid), readPosts(creator.uuid)]);
+  const [items, skills, posts] = await Promise.all([getResources(creator.uuid), getResources(creator.uuid, "skill"), readPosts(creator.uuid)]);
   return <CreatorProfile key={creator.uuid} creator={creator} details={details} posts={posts}
-    items={items} />;
+    items={items} skills={skills} />;
 }

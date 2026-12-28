@@ -36,7 +36,7 @@
 .creator-totals dt { position: relative; color: var(--text); font-size: 13px; margin-top: 3px; }
 .creator-totals svg { position: absolute; right: calc(100% + 14px); bottom: 10px; width: 26px; height: 26px; color: var(--lilac); stroke-width: 1.5; }
 .creator-totals dd { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.creator-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); }
+.creator-tabs { display: flex; overflow-x: auto; scrollbar-width: none; gap: 6px; border-bottom: 1px solid var(--border); }
 .creator-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 16px clamp(12px,1.6vw,25px); color: var(--text); font-size: 15px; font-weight: 560; border-bottom: 2px solid transparent; transition: color .16s,border-color .16s; scroll-margin-top: 85px; }
 .creator-tabs button:hover, .creator-tabs button[aria-selected=true] { color: var(--fg); }
 .creator-tabs button[aria-selected=true] { border-color: var(--lilac); }

@@ -14,9 +14,10 @@ import { ResourceGrid } from "@/components/resource/resource-card";
 import { ResourceMediaCarousel } from "@/components/resource/resource-media-carousel";
 import { categoryFor } from "@/lib/categories";
 import { compactCount, displayDate } from "@/lib/utils";
-import type { Comment, Creator, Resource } from "@/lib/catalog-types";
+import { SkillContent } from "@/components/skills/skill-preview";
+import type { Comment, Creator, Resource, SkillPreview } from "@/lib/catalog-types";
 
-export function ResourceDetail({ resource, creator, related, comments }: { resource: Resource; creator: Creator; related: Resource[]; comments: Comment[] }) {
+export function ResourceDetail({ resource, creator, related, comments, preview }: { preview?: SkillPreview; resource: Resource; creator: Creator; related: Resource[]; comments: Comment[] }) {
   const { saved, liked, toggle, userId, reactionCount, reactionPending } = useLibrary();
   const [zoomImage, setZoomImage] = useState<string | null>(null);
   const images = resource.images.length ? resource.images : resource.image ? [resource.image] : [];
@@ -28,6 +29,10 @@ export function ResourceDetail({ resource, creator, related, comments }: { resou
       void recordView(resource.id).catch(() => sessionStorage.removeItem(key));
     } catch { /* View counting is optional when storage is unavailable. */ }
   }, [resource.id]);
+  const skill = resource.listing_kind === "skill";
+  const library = skill ? "/skills" : "/explore";
+  const noun = skill ? "skill" : "resource";
+  const info = resource.skill_info;
   const category = categoryFor(resource.category);
   const isLiked = liked.includes(resource.id);
   const isSaved = saved.includes(resource.id);
@@ -35,9 +40,9 @@ export function ResourceDetail({ resource, creator, related, comments }: { resou
   const saveCount = reactionCount("saved", resource.id, resource.saves);
 
   return <div className="wrap page-shell">
-    <Link href="/explore" className="back-link"><ArrowLeft size={15} /> Explore resources</Link>
+    <Link href={library} className="back-link"><ArrowLeft size={15} /> {skill ? "Skills" : "Explore resources"}</Link>
     <div className="detail-header">
-      <Link href={"/explore?category=" + resource.category} className="tag"><category.icon size={14} /> {category.label}</Link>
+      <Link href={library + "?category=" + resource.category} className="tag"><category.icon size={14} /> {category.label}</Link>
       <h1>{resource.title}</h1>
       <Link className="detail-creator" href={"/creators/" + creator.id}><Avatar creator={creator} size={29} /> {creator.name} {creator.verified && <Verified />}</Link>
     </div>
@@ -49,25 +54,27 @@ export function ResourceDetail({ resource, creator, related, comments }: { resou
       </div>
       <div className="detail-column">
         <ResourceMediaCarousel title={resource.title} images={images} videos={resource.videos} openImage={setZoomImage} />
-        <section className="content-panel"><h2>About this resource</h2><p>{resource.description}</p>{resource.credits && <p>Credits: {resource.credits}</p>}<div className="tag-row">{resource.tags.map((tag) => <Link className="tag" key={tag} href={"/explore?q=" + encodeURIComponent(tag)}>{tag}</Link>)}</div></section>
+        <section className="content-panel"><h2>About this {noun}</h2><p>{resource.description}</p>{resource.credits && <p>Credits: {resource.credits}</p>}<div className="tag-row">{resource.tags.map((tag) => <Link className="tag" key={tag} href={library + "?q=" + encodeURIComponent(tag)}>{tag}</Link>)}</div></section>
+        {preview && <SkillContent preview={preview} />}
+        {info && (["installation","usage"] as const).map(field => info[field] && <section key={field} className="content-panel skill-instructions"><h2>{field === "installation" ? "Installation" : "Usage"}</h2><p>{info[field]}</p></section>)}
         <PromptSection resource={resource} references={images} showReference={setZoomImage} />
         <Comments resource={resource} entries={comments} />
       </div>
       <aside className="detail-aside">
         <section className="content-panel">
-          <h2>Resource details</h2>
-          <dl className="facts"><div><dt>Type</dt><dd>{resource.type}</dd></div><div><dt>Difficulty</dt><dd>{resource.difficulty}</dd></div><div><dt>Uploaded</dt><dd>{displayDate(resource.uploaded)}</dd></div><div><dt><Eye size={15} /> Views</dt><dd>{compactCount(resource.views)}</dd></div><div><dt><Bookmark size={14} /> Saves</dt><dd>{saveCount.toLocaleString("en")}</dd></div>{resource.file && resource.download_requests !== null && <div><dt><Download size={14} /> Recorded download requests</dt><dd>{resource.download_requests.toLocaleString("en")}</dd></div>}</dl>
+          <h2>{skill ? "Skill" : "Resource"} details</h2>
+          <dl className="facts">{info ? <><div><dt>Supported agents</dt><dd>{info.agents.join(", ")}</dd></div><div><dt>File</dt><dd>{resource.assetName}</dd></div><div><dt>Version</dt><dd>{info.version}</dd></div><div><dt>License</dt><dd>{info.license}</dd></div></> : <><div><dt>Type</dt><dd>{resource.type}</dd></div><div><dt>Difficulty</dt><dd>{resource.difficulty}</dd></div></>}<div><dt>Uploaded</dt><dd>{displayDate(resource.uploaded)}</dd></div><div><dt><Eye size={15} /> Views</dt><dd>{compactCount(resource.views)}</dd></div><div><dt><Bookmark size={14} /> Saves</dt><dd>{saveCount.toLocaleString("en")}</dd></div>{resource.file && resource.download_requests !== null && <div><dt><Download size={14} /> Recorded download requests</dt><dd>{resource.download_requests.toLocaleString("en")}</dd></div>}</dl>
         </section>
         <section className="content-panel">
           <h2>Creator</h2>
           <Link href={"/creators/" + creator.id} className="detail-creator"><Avatar creator={creator} size={34} /><span>{creator.name}<small>{creator.discipline}</small></span>{creator.verified && <Verified />}</Link>
           <p>{creator.bio}</p><Link href={"/creators/" + creator.id} className="text-link">View profile <ArrowUpRight size={15} /></Link>
         </section>
-        {userId === creator.uuid && <Link className="button" href={"/account/resources/" + resource.slug}>Edit resource</Link>}
+        {userId === creator.uuid && <Link className="button" href={"/account/resources/" + resource.slug}>Edit {noun}</Link>}
         <Report resource={resource} />
       </aside>
     </div>
-    {related.length > 0 && <section className="home-section related-section"><div className="section-heading"><h2>Related resources</h2><Link href={"/explore?category=" + resource.category}>View category <ArrowUpRight size={15} /></Link></div><ResourceGrid items={related} /></section>}
+    {related.length > 0 && <section className="home-section related-section"><div className="section-heading"><h2>Related {skill ? "skills" : "resources"}</h2><Link href={library + "?category=" + resource.category}>View category <ArrowUpRight size={15} /></Link></div><ResourceGrid items={related} /></section>}
     <Dialog title={resource.title} open={zoomImage !== null} close={() => setZoomImage(null)} className="image-dialog">
       {zoomImage && <Image src={zoomImage} alt={resource.title + " enlarged image"} width={740} height={500} />}
     </Dialog>
@@ -187,7 +194,7 @@ function Comments({ resource, entries }: { resource: Resource; entries: Comment[
       <strong><Link href={"/creators/" + entry.username}>{entry.author}</Link></strong>
       <p>{entry.text}</p>
       {entry.own && <button className="button" type="button" disabled={pending} onClick={() => void change(() => removeComment(entry.id))}>Delete</button>}
-    </li>)}</ul> : <p>Start the conversation about this resource.</p>}
+    </li>)}</ul> : <p>Start the conversation about this {resource.listing_kind}.</p>}
     {error && <p className="field-error" role="alert">{error}</p>}
     {userId ? <form onSubmit={(event) => { event.preventDefault(); void change(() => submitComment(resource.id, draft), true); }} className="comment-form">
       <FloatingInput name="comment" label="Comment" type="textarea" rows={3} required maxLength={500} value={draft} onChange={setDraft} />
@@ -214,9 +221,9 @@ function Report({ resource }: { resource: Resource }) {
     } finally { setPending(false); }
   }
   return <>
-    {userId ? <button type="button" className="button" onClick={() => { setOpen(true); setMessage(""); }}>Report resource</button>
+    {userId ? <button type="button" className="button" onClick={() => { setOpen(true); setMessage(""); }}>Report {resource.listing_kind}</button>
       : <Link className="text-link" href="/auth/login">Sign in to report</Link>}
-    <Dialog title="Report resource" open={open} close={() => setOpen(false)}>
+    <Dialog title={"Report " + resource.listing_kind} open={open} close={() => setOpen(false)}>
       <form className="form-panel" onSubmit={send}>
         <label className="field">Reason<select name="reason" required defaultValue=""><option value="" disabled>Select a reason</option><option value="copyright">Copyright or ownership</option><option value="unsafe">Unsafe content</option><option value="spam">Spam</option><option value="other">Other</option></select></label>
         <FormField name="details" label="Details" type="textarea" maxLength={1000} rows={4} />

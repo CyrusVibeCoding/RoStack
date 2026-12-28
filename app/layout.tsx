@@ -10,7 +10,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "RoStack | Roblox Developer Resources", template: "%s | RoStack" },
-  description: "Discover, save, and share Roblox development resources, from UI design and VFX to game systems and AI recreation prompts.",
+  description: "Explore Roblox game resources and discover community-built skills, instructions and knowledge vaults for AI agents.",
   openGraph: { title: "RoStack", description: "Everything you need to build better.", type: "website" },
 };
 

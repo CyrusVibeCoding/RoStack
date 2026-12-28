@@ -59,7 +59,7 @@ await sql(`
   insert into public.creators (id, username, name, is_demo, verified)
   values ('00000000-0000-4000-8000-000000000001', 'catalog_fixture', 'Catalog fixture', true, true);
   insert into public.resources (creator_id, slug, title, description, category, type, difficulty, ownership_confirmed, status, published_at)
-  values ('00000000-0000-4000-8000-000000000001', 'catalog-fixture', 'Catalog fixture', 'This fixture models an older database.', 'builder', 'Template', 'Beginner', true, 'published', now());
+  values ('00000000-0000-4000-8000-000000000001', 'catalog-fixture', 'Catalog fixture', 'This fixture models an older database.', 'templates', 'Template', 'Beginner', true, 'published', now());
 `);
 await role("anon");
 assert.equal(await count("public.creators"), 0);
@@ -82,7 +82,7 @@ await account("bob");
 await sql("update public.profiles set display_name='Bob',onboarding_complete=true;");
 await role("service_role");
 await sql(`select public.rostack_prepare(
- '{"id":"${ids.draft}","slug":"test-resource","creator_id":"${ids.alice}","title":"Test resource","description":"Sample description long enough for the resource","category":"builder","type":"Template","difficulty":"Beginner","tags":["Test"]}',
+ '{"id":"${ids.draft}","slug":"test-resource","creator_id":"${ids.alice}","title":"Test resource","description":"Sample description long enough for the resource","category":"templates","type":"Template","difficulty":"Beginner","tags":["Test"]}',
  '[{"id":"${ids.image}","kind":"images","position":0,"original_name":"test.png","object_path":"${path("image")}","mime_type":"image/png","byte_size":32},
  {"id":"${ids.asset}","kind":"assets","position":0,"original_name":"test.zip","object_path":"${path("asset")}","mime_type":"application/octet-stream","byte_size":64}]');`);
 await rejects(`select public.rostack_publish('${ids.draft}','${ids.alice}')`, /Upload incomplete/);

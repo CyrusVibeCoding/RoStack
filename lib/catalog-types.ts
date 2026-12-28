@@ -13,7 +13,19 @@ export type Creator = {
   following: number;
 };
 
+export type SkillInfo = {
+  agents: string[];
+  version: string;
+  license: string;
+  installation: string;
+  usage: string;
+};
+export type SkillPreview = { markdown: string; name: string; paths: string[] };
+
 export type Resource = {
+  listing_kind: "resource" | "skill";
+  skill_info: SkillInfo | null;
+  assetName: string | undefined;
   id: string;
   slug: string;
   title: string;

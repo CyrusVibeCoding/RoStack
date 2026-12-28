@@ -4,14 +4,14 @@ import type { Creator, Resource, Comment, Library } from "./catalog-types";
 import { serverSupabase } from "./supabase/server";
 
 const creatorFields = "id,username,name,bio,discipline,avatar,verified,specialties,followers,following";
-const resourceFields = `id,slug,title,description,category,type,difficulty,tags,prompt,credits,likes,saves,views,free,created_at,published_at,download_requests,creators!resources_creator_id_fkey!inner(${creatorFields}),resource_files!resource_files_resource_id_fkey(id,kind,position)` as const;
+const resourceFields = `id,listing_kind,skill_info,slug,title,description,category,type,difficulty,tags,prompt,credits,likes,saves,views,free,created_at,published_at,download_requests,creators!resources_creator_id_fkey!inner(${creatorFields}),resource_files!resource_files_resource_id_fkey(id,kind,position,original_name)` as const;
 
 type CreatorRow = Omit<Creator, "uuid" | "id"> & { id: string; username: string };
 type ResourceRow = Omit<Resource, "creator" | "uploaded" | "published" | "image" | "images" | "videos" | "file"> & {
   creators: CreatorRow;
   published_at: string;
   created_at: string;
-  resource_files: { id: string; kind: string; position: number }[];
+  resource_files: { id: string; kind: string; position: number; original_name: string }[];
 };
 
 function creatorFrom(row: CreatorRow): Creator {
@@ -23,7 +23,7 @@ function resourceFrom({ creators, resource_files, created_at, published_at, ...r
   const media = (kind: string) => resource_files.filter((file) => file.kind === kind)
     .sort((a, b) => a.position - b.position).map((file) => "/api/media/" + file.id);
   const images = media("images");
-  return { ...row, creator: creatorFrom(creators), uploaded: created_at, published: published_at, image: images[0], images,
+  return { ...row, assetName: resource_files.find(f => f.kind === "assets")?.original_name, creator: creatorFrom(creators), uploaded: created_at, published: published_at, image: images[0], images,
     videos: media("videos"), file: resource_files.some((file) => file.kind === "assets") };
 }
 
@@ -45,11 +45,12 @@ async function catalogClient() {
   return client;
 }
 
-export const getResources = cache(async (creatorId?: string): Promise<Resource[]> => {
+export const getResources = cache(async (creatorId?: string, kind: Resource["listing_kind"] | "both" = "resource"): Promise<Resource[]> => {
   const client = await catalogClient();
   const result: Resource[] = [];
   for (let offset = 0;; offset += 100) {
     const query = publishedResources(client);
+    if (kind !== "both") query.eq("listing_kind", kind);
     if (creatorId) query.eq("creator_id", creatorId);
     const { data, error } = await query.order("published_at", { ascending: false }).order("id").range(offset, offset + 99);
     if (error) throw new Error("Could not load resources.", { cause: error });
@@ -75,7 +76,7 @@ export async function getRecentResources(limit: number) {
 export async function getRelatedResources(resource: Resource) {
   const client = await catalogClient();
   const related = (sameCategory: boolean) => {
-    const query = publishedResources(client).neq("id", resource.id);
+    const query = publishedResources(client).eq("listing_kind", resource.listing_kind).neq("id", resource.id);
     return (sameCategory ? query.eq("category", resource.category) : query.neq("category", resource.category))
       .order("likes", { ascending: false }).order("published_at", { ascending: false }).order("id");
   };

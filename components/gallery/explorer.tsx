@@ -34,18 +34,18 @@ function FilterToggle({ active, change, children }: { active: boolean; change: (
   return <button type="button" className="filter-toggle" aria-pressed={active} onClick={change}>{children}</button>;
 }
 
-export function Explorer({ embedded = false, home = false, query = "", category = "all", sort = "recent", saved = false, resources, icons = [] }: {
-  embedded?: boolean; home?: boolean; query?: string; category?: string; sort?: string; saved?: boolean; resources: Resource[]; icons?: string[];
+export function Explorer({ embedded = false, home = false, query = "", category = "all", sort = "recent", saved = false, promptOnly = false, resources, icons = [] }: {
+  embedded?: boolean; home?: boolean; query?: string; category?: string; sort?: string; saved?: boolean; promptOnly?: boolean; resources: Resource[]; icons?: string[];
 }) {
-  const activeCategory = categoryFor(category).id;
+  const activeCategory = categories.find(option => option.id === category)?.id ?? "all";
   const activeSort = sorting.find((option) => option.value === sort)?.value ?? "recent";
-  const filterKey = JSON.stringify([query, activeCategory, activeSort, saved]);
+  const filterKey = JSON.stringify([query, activeCategory, activeSort, saved, promptOnly]);
   return <ExplorerView embedded={embedded} key={filterKey} icons={icons} resources={resources} home={home} initialCategory={activeCategory}
-    initialQuery={query} initialSaved={saved} initialSort={activeSort} />;
+    initialPrompt={promptOnly} initialQuery={query} initialSaved={saved} initialSort={activeSort} />;
 }
 
-function ExplorerView({ embedded, home, initialCategory, initialQuery, initialSaved, initialSort, resources, icons }: {
-  embedded: boolean; resources: Resource[]; icons: string[]; home: boolean; initialCategory: string; initialQuery: string; initialSaved: boolean; initialSort: string;
+function ExplorerView({ embedded, home, initialCategory, initialQuery, initialPrompt, initialSaved, initialSort, resources, icons }: {
+  embedded: boolean; resources: Resource[]; icons: string[]; home: boolean; initialCategory: string; initialQuery: string; initialPrompt: boolean; initialSaved: boolean; initialSort: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory);
@@ -54,7 +54,7 @@ function ExplorerView({ embedded, home, initialCategory, initialQuery, initialSa
   const [difficulty, setDifficulty] = useState("");
   const [access, setAccess] = useState("");
   const [verified, setVerified] = useState(false);
-  const [prompt, setPrompt] = useState(false);
+  const [prompt, setPrompt] = useState(initialPrompt);
   const [savedOnly, setSavedOnly] = useState(initialSaved);
   const { saved } = useLibrary();
   const reducedMotion = useReducedMotion();
@@ -126,7 +126,7 @@ function ExplorerView({ embedded, home, initialCategory, initialQuery, initialSa
         <SelectFilter label="Resource type" value={type} options={[{ label: "Resource type", value: "" }, ...resourceTypes.map((value) => ({ label: value, value }))]} change={setType} />
         <SelectFilter label="Difficulty" value={difficulty} options={[{ label: "Difficulty", value: "" }, ...difficulties.map((value) => ({ label: value, value }))]} change={setDifficulty} />
         <SelectFilter label="Free or downloadable" value={access} options={[{ label: "Free / downloadable", value: "" }, { label: "Free resources", value: "free" }, { label: "Downloadable", value: "download" }]} change={setAccess} />
-        <FilterToggle active={prompt} change={() => setPrompt(!prompt)}><Sparkles size={14} /> AI Recreation Prompt available</FilterToggle>
+        <FilterToggle active={prompt} change={() => setPrompt(!prompt)}><Sparkles size={14} /> Includes AI Recreation Prompt</FilterToggle>
       </div>
       <div className="results-heading">
         <div className="result-count" aria-live="polite"><strong>{filtered.length}</strong> {filtered.length === 1 ? "resource" : "resources"}{hasFilter && <button type="button" onClick={reset} className="clear-filters">Clear filters <X size={12} /></button>}</div>

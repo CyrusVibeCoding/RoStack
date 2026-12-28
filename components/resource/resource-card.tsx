@@ -16,21 +16,24 @@ export function ResourceCard({ resource, eager = false }: { resource: Resource; 
   const isSaved = saved.includes(resource.id);
   const isLiked = liked.includes(resource.id);
 
-  return <article className="resource-card">
-    <Link href={"/resource/" + resource.slug} className="resource-preview" tabIndex={-1} aria-hidden="true">
+  const skill = resource.listing_kind === "skill";
+  const href = (skill ? "/skills/" : "/resource/") + resource.slug;
+  return <article className={skill ? "resource-card skill-card" : "resource-card"} data-category={resource.category}>
+    <Link href={href} className="resource-preview" tabIndex={-1} aria-hidden="true">
       {resource.image ? <Image src={resource.image} alt="" fill sizes="(max-width: 350px) 90vw, (max-width: 639px) 48vw, (max-width: 1119px) 32vw, 230px" loading={eager ? "eager" : "lazy"} />
-        : <span className="resource-preview-empty"><ImageOff size={20} /> No preview</span>}
+        : skill ? <span className="skill-emblem"><category.icon size={28} strokeWidth={1.45} /></span> : <span className="resource-preview-empty"><ImageOff size={20} /> No preview</span>}
     </Link>
     <button className="save-button" type="button" aria-pressed={isSaved} aria-disabled={reactionPending("saved", resource.id)} onClick={() => toggle("saved", resource.id)} aria-label={(isSaved ? "Unsave " : "Save ") + resource.title}>
       <Bookmark size={15} fill={isSaved ? "currentColor" : "none"} />
     </button>
     <div className="resource-body">
-      <h3><Link href={"/resource/" + resource.slug} title={resource.title}>{resource.title}</Link></h3>
+      <h3><Link href={href} title={resource.title}>{resource.title}</Link></h3>
       {creator && <Link href={"/creators/" + creator.id} className="resource-creator">
         <Avatar creator={creator} size={19} /><span>{creator.name}</span>{creator.verified && <Verified />}
       </Link>}
       <p className="resource-summary">{resource.description}</p>
-      <time className="resource-date" dateTime={resource.uploaded}>{displayDate(resource.uploaded)}</time>
+      {skill ? <div className="skill-card-meta"><span>{resource.assetName?.toLowerCase().endsWith(".zip") ? "ZIP" : "Markdown"}</span>
+        <span>{resource.skill_info?.agents.join(" · ")}</span></div> : <time className="resource-date" dateTime={resource.uploaded}>{displayDate(resource.uploaded)}</time>}
     </div>
     <div className="resource-footer">
       <span className="resource-category" title={category.label}>{category.label}</span>

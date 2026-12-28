@@ -7,11 +7,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!uuidPattern.test(id)) return new Response(null, { status: 404 });
   const admin = storageAdmin();
   const { data: file, error } = await admin.from("resource_files")
-    .select("kind,object_path,original_name,resources!resource_files_resource_id_fkey!inner(status,creator_id,id,creators!resources_creator_id_fkey!inner(is_demo))")
+    .select("kind,object_path,original_name,origin_id,resources!resource_files_resource_id_fkey!inner(status,creator_id,id,creators!resources_creator_id_fkey!inner(is_demo))")
     .eq("id", id).in("kind", ["images", "videos"]).eq("resources.status", "published").eq("resources.creators.is_demo", false).maybeSingle();
   if (error) return new Response(null, { status: 503 });
   const resource = file?.resources as unknown as { id: string; creator_id: string } | undefined;
-  if (!file || !resource || !file.object_path.startsWith(`${resource.creator_id}/${resource.id}/`)) {
+  if (!file || !resource || !file.object_path.startsWith(`${resource.creator_id}/${file.origin_id ?? resource.id}/`)) {
     return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
   const query = new URL(request.url).searchParams;

@@ -1,8 +1,12 @@
 "use server";
 
+import { clearRetiredFiles } from "@/lib/retired-files";
+import { inspectPackage, PackageError, markdownLimit } from "@/lib/skill-package";
+import { readSkillInfo } from "@/lib/skill-fields";
+import type { SkillPreview } from "@/lib/catalog-types";
 import { randomUUID } from "node:crypto";
 import { accountContext } from "@/lib/catalog";
-import { categories, difficulties, resourceTypes } from "@/lib/categories";
+import { categories, skillCategories, difficulties, resourceTypes } from "@/lib/categories";
 import { uuidPattern } from "@/lib/identifiers";
 import { storageAdmin } from "@/lib/supabase/admin";
 import { fieldValue } from "@/lib/supabase/validation";
@@ -14,17 +18,24 @@ export async function prepareSubmission(form: FormData, files: SubmissionFile[])
   const { data: creator } = await client.from("creators").select("id").eq("id", user.id).maybeSingle();
   if (!creator) return { error: "Complete your developer profile before publishing." };
 
+  const skill = fieldValue(form, "listing_kind") === "skill";
+  const info = skill ? readSkillInfo(form) : null;
+  const target = fieldValue(form, "edit_target") || null;
+  const revision = Number(fieldValue(form, "revision") || 1);
+  if ((skill && !info) || (target && (!skill || !uuidPattern.test(target) || !Number.isSafeInteger(revision)))) {
+    return { error: "Check the skill details, supported agents, version and license." };
+  }
   const title = fieldValue(form, "title").trim();
   const description = fieldValue(form, "description").trim();
   const category = fieldValue(form, "category");
-  const type = fieldValue(form, "subcategory");
-  const difficulty = fieldValue(form, "difficulty");
+  const type = skill ? "Reference" : fieldValue(form, "subcategory");
+  const difficulty = skill ? "Intermediate" : fieldValue(form, "difficulty");
   const tagsText = fieldValue(form, "tags");
   const tags = [...new Set(tagsText.split(",").map((tag) => tag.trim()).filter(Boolean))];
   const prompt = fieldValue(form, "prompt").trim();
   const credits = fieldValue(form, "credits").trim();
   if (title.length < 4 || title.length > 80 || description.length < 20 || description.length > 1600
-    || category === "all" || !categories.some((option) => option.id === category)
+    || category === "all" || !(skill ? skillCategories : categories).some((option) => option.id === category)
     || !resourceTypes.some((option) => option === type) || !difficulties.some((option) => option === difficulty)
     || tags.length > 12 || tagsText.length > 140 || prompt.length > 4000 || credits.length > 250
     || fieldValue(form, "ownership") !== "on") {
@@ -46,19 +57,24 @@ export async function prepareSubmission(form: FormData, files: SubmissionFile[])
     if (!mime || file.size < 1 || file.size > limits.bytes || counts[file.kind] >= limits.count) {
       return { error: "An attachment exceeds the file limit or has an unsupported format." };
     }
+    if (skill && file.kind === "assets" && (!["zip","md","markdown"].includes(extension) ||
+      (extension !== "zip" && (category === "obsidian-vaults" || file.size > markdownLimit)))) {
+      return { error: "Choose a ZIP for a vault, or Markdown up to 512 KB for an individual skill." };
+    }
     const id = randomUUID();
     manifest.push({
       id, resource_id: draft, kind: file.kind, position: counts[file.kind]++, original_name: file.name,
       object_path: `${user.id}/${draft}/${id}.${extension}`, mime_type: mime, byte_size: file.size,
     });
   }
-  if (!counts.images) return { error: "Add at least one preview image." };
+  if (skill && !counts.assets && !target) return { error: "Paste Markdown or attach a skill file." };
+  if (!skill && !counts.images) return { error: "Add at least one preview image." };
 
   const slug = (title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64) || "resource") + "-" + draft.slice(0, 12);
   try {
     const admin = storageAdmin();
     const { error } = await admin.rpc("rostack_prepare", {
-      entry: { id: draft, slug, creator_id: user.id, title, description, category, type, difficulty, tags, prompt, credits },
+      entry: { id: draft, slug, listing_kind: skill ? "skill" : "resource", skill_info: info, edit_target: target, revision, creator_id: user.id, title, description, category, type, difficulty, tags, prompt, credits },
       manifest,
     });
     if (error) throw error;
@@ -96,11 +112,20 @@ export async function publishSubmission(draft: string): Promise<{ slug?: string;
   if (!user || typeof draft !== "string" || !uuidPattern.test(draft)) return { error: "Sign in to publish a resource." };
   try {
     const admin = storageAdmin();
-    const { data: resource, error } = await admin.from("resources").select("status,slug,resource_files!resource_files_resource_id_fkey(kind,object_path)")
+    const { data: resource, error } = await admin.from("resources").select("status,slug,listing_kind,resource_files!resource_files_resource_id_fkey(kind,object_path,original_name,byte_size)")
       .eq("id", draft).eq("creator_id", user.id).maybeSingle();
     if (error || !resource || resource.status === "hidden") return { error: "This draft is unavailable." };
     if (resource.status === "published") return { slug: resource.slug };
+    let preview: SkillPreview | null = null;
     for (const file of resource.resource_files) {
+      if (file.kind === "assets" && (resource.listing_kind === "skill" || fileExtension(file.object_path) === "zip")) {
+        const result = await admin.storage.from("rostack-assets").download(file.object_path);
+        if (!result.data || result.data.size !== file.byte_size || result.data.size > fileLimits.assets.bytes)
+          return { error: "The package upload is incomplete." };
+        try { preview = await inspectPackage(file.original_name, Buffer.from(await result.data.arrayBuffer()), resource.listing_kind); }
+        catch (error) { return { error: error instanceof PackageError ? error.message : "This ZIP is invalid or unsupported. Export it as a standard ZIP and try again." }; }
+        continue;
+      }
       const { data } = await admin.storage.from("rostack-" + file.kind).createSignedUrl(file.object_path, 30);
       if (!data) return { error: "An attachment has not finished uploading." };
       const response = await fetch(data.signedUrl, { headers: { Range: "bytes=0-1023" }, cache: "no-store" });
@@ -124,8 +149,11 @@ export async function publishSubmission(draft: string): Promise<{ slug?: string;
         await reader.cancel().catch(() => {});
       }
     }
-    const { data: slug, error: publishError } = await admin.rpc("rostack_publish", { resource: draft, actor: user.id });
+    const { data: slug, error: publishError } = resource.listing_kind === "skill"
+      ? await admin.rpc("rostack_finish_skill", { draft_id: draft, actor: user.id, preview })
+      : await admin.rpc("rostack_publish", { resource: draft, actor: user.id });
     if (publishError) throw publishError;
+    if (resource.listing_kind === "skill") await clearRetiredFiles(user.id);
     return { slug };
   } catch (error) {
     console.error("RoStack publication failed", error);

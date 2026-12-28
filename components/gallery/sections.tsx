@@ -28,7 +28,7 @@ export function ActivityList({ resources }: { resources: Resource[] }) {
   return <ul className="activity-list">
     {resources.slice(0, 8).map((resource) => <li key={resource.id}>
       <Avatar creator={resource.creator} size={32} />
-      <p><Link href={"/creators/" + resource.creator.id}>{resource.creator.name}</Link> published <Link href={"/resource/" + resource.slug}>{resource.title}</Link></p>
+      <p><Link href={"/creators/" + resource.creator.id}>{resource.creator.name}</Link> published <Link href={(resource.listing_kind === "skill" ? "/skills/" : "/resource/") + resource.slug}>{resource.title}</Link></p>
       <time dateTime={resource.published}><Upload size={14} /> {displayDate(resource.published)}</time>
     </li>)}
   </ul>;

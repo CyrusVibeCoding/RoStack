@@ -1,5 +1,6 @@
 "use server";
 
+import { clearRetiredFiles } from "@/lib/retired-files";
 import sharp from "sharp";
 import { storageAdmin } from "@/lib/supabase/admin";
 import { socialLink, validAvatarUrl } from "@/lib/profile";
@@ -92,10 +93,23 @@ export async function saveResource(slug: string, form: FormData) {
   const credits = fieldValue(form, "credits").trim();
   const path = "/account/resources/" + slug;
   if (title.length < 4 || title.length > 80 || description.length < 20 || description.length > 1600
-    || category === "all" || !categories.some((option) => option.id === category)
+    || category === "all" || (category !== "pending" && !categories.some((option) => option.id === category))
     || !resourceTypes.some((option) => option === type) || !difficulties.some((option) => option === difficulty)
     || tags.length > 12 || tagsText.length > 140 || prompt.length > 4000 || credits.length > 250) redirect(path + "?status=invalid");
   const { data, error } = await client.from("resources").update({ title, description, category, type, difficulty, tags, prompt, credits })
-    .eq("slug", slug).eq("creator_id", user.id).select("id").maybeSingle();
+    .eq("slug", slug).eq("listing_kind", "resource").eq("creator_id", user.id).select("id").maybeSingle();
   redirect(path + (error || !data ? "?status=failed" : "?status=saved"));
+}
+
+export async function deleteSkill(slug: string, form: FormData) {
+  const { user } = await accountContext();
+  if (!user) redirect("/auth/login");
+  if (!/^[a-z0-9][a-z0-9-]{2,110}$/.test(slug) || form.get("confirm") !== "on") redirect("/account");
+  const admin = storageAdmin();
+  const { data, error } = await admin.from("resources").delete()
+    .eq("slug",slug).eq("creator_id",user.id).eq("listing_kind","skill").neq("status","draft").select("id").maybeSingle();
+  if (error || !data) redirect("/account/resources/" + slug + "?status=failed");
+  await clearRetiredFiles(user.id);
+  revalidatePath("/", "layout");
+  redirect("/account");
 }

@@ -69,7 +69,7 @@ export function Header({ authenticated = false }: { authenticated?: boolean }) {
   function submitSearch(event: FormEvent) {
     event.preventDefault();
     closeMenus();
-    router.push("/explore" + (query.trim() ? "?q=" + encodeURIComponent(query.trim()) : ""));
+    router.push((pathname.startsWith("/skills") ? "/skills" : "/explore") + (query.trim() ? "?q=" + encodeURIComponent(query.trim()) : ""));
   }
 
   const suggestions = query.trim()
@@ -84,7 +84,7 @@ export function Header({ authenticated = false }: { authenticated?: boolean }) {
     <button className="nav-categories" aria-expanded={categoryOpen} aria-controls={categoryOpen ? "nav-category-list" : undefined} onClick={() => setCategoryOpen(!categoryOpen)}>Categories <ChevronDown size={13} /></button>
     {compact === mobile && categoryList}
     <Link href="/creators" aria-current={pathname.startsWith("/creators") ? "page" : undefined} onClick={closeMenus}>Creators</Link>
-    <Link href="/community" aria-current={pathname === "/community" ? "page" : undefined} onClick={closeMenus}>Community</Link>
+    <Link href="/skills" aria-current={pathname.startsWith("/skills") ? "page" : undefined} onClick={closeMenus}>Skills</Link>
   </>;
 
   return <header className="site-header">
@@ -129,12 +129,12 @@ export function Header({ authenticated = false }: { authenticated?: boolean }) {
             icon={<Search />} action={<button className="float-action" type="submit" aria-label="Submit search"><ArrowRight /></button>} />
         </form>
         <ul className="search-suggestions">
-          {suggestions.map((item) => <li key={item.slug}><Link onClick={closeMenus} href={"/resource/" + item.slug}>
+          {suggestions.map((item) => <li key={item.slug}><Link onClick={closeMenus} href={(item.listing_kind === "skill" ? "/skills/" : "/resource/") + item.slug}>
             <span>{item.title}<small>{categoryFor(item.category).label}</small></span><ArrowDownRight size={16} />
           </Link></li>)}
           {searchFailed ? <li className="muted py-3 text-sm" role="status">Suggestions are unavailable. You can still submit your search.</li>
             : !resources ? <li className="muted py-3 text-sm" role="status">Loading suggestions…</li>
-            : !suggestions.length && <li className="muted py-3 text-sm">No matching resources.</li>}
+            : !suggestions.length && <li className="muted py-3 text-sm">No matching listings.</li>}
         </ul>
       </>}
     </Dialog>

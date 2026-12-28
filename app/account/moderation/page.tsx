@@ -5,7 +5,7 @@ import { accountContext } from "@/lib/catalog";
 import { displayDate } from "@/lib/utils";
 import { moderateResource } from "./actions";
 
-type Entry = { id: string; slug: string; title: string; status: string };
+type Entry = { id: string; slug: string; listing_kind: string; title: string; status: string };
 type Report = { id: string; resource_id: string; reason: string; details: string | null; created_at: string; resources: Entry | null };
 
 export default async function Moderation({ searchParams }: { searchParams: Promise<{ status?: string; resource?: string }> }) {
@@ -16,10 +16,10 @@ export default async function Moderation({ searchParams }: { searchParams: Promi
   const params = await searchParams;
   const slug = typeof params.resource === "string" && /^[a-z0-9][a-z0-9-]{2,110}$/.test(params.resource) ? params.resource : null;
   const [queue, hidden, selected] = await Promise.all([
-    client.from("resource_reports").select("id,resource_id,reason,details,created_at,resources!resource_reports_resource_id_fkey(id,slug,title,status)")
+    client.from("resource_reports").select("id,resource_id,reason,details,created_at,resources!resource_reports_resource_id_fkey(id,slug,title,status,listing_kind)")
       .eq("status", "open").order("created_at").limit(100),
-    client.from("resources").select("id,slug,title,status").eq("status", "hidden").order("published_at", { ascending: false }).limit(100),
-    slug ? client.from("resources").select("id,slug,title,status").eq("slug", slug).neq("status", "draft").maybeSingle() : null,
+    client.from("resources").select("id,slug,title,status,listing_kind").eq("status", "hidden").order("published_at", { ascending: false }).limit(100),
+    slug ? client.from("resources").select("id,slug,title,status,listing_kind").eq("slug", slug).neq("status", "draft").maybeSingle() : null,
   ]);
   if (queue.error || hidden.error || selected?.error) throw new Error("Could not load moderation queue.");
   const reports = queue.data as unknown as Report[];
@@ -29,9 +29,9 @@ export default async function Moderation({ searchParams }: { searchParams: Promi
     <div className="page-heading"><h1>Moderation</h1></div>
     {params.status && <p role="status">{params.status === "saved" ? "Moderation decision saved." : "The decision could not be saved. Review the current resource status and try again."}</p>}
     <section className="content-panel form-panel">
-      <h2>Find a resource</h2>
+      <h2>Find a resource or skill</h2>
       <form className="form-panel">
-        <FormField key={slug} name="resource" label="Resource slug" required maxLength={111} initial={slug ?? ""} />
+        <FormField key={slug} name="resource" label="Listing slug" required maxLength={111} initial={slug ?? ""} />
         <button type="submit" className="button">Find</button>
       </form>
       {selected?.data ? <><h3>{selected.data.title}</h3><Decision resource={selected.data} /></>
@@ -48,7 +48,7 @@ export default async function Moderation({ searchParams }: { searchParams: Promi
       </article>)}
     </section>
     <section className="content-panel form-panel">
-      <h2>Hidden resources</h2>
+      <h2>Hidden listings</h2>
       {!hidden.data.length && <p>There are no hidden resources.</p>}
       {hidden.data.map((entry) => <article className="form-panel" key={entry.id}>
         <h3>{entry.title}</h3><Decision resource={entry} />
@@ -61,7 +61,7 @@ function Decision({ resource, report }: { resource: Entry; report?: string }) {
   return <form key={resource.id} action={moderateResource} className="form-panel">
     <input type="hidden" name="resource" value={resource.id} />
     {report && <input type="hidden" name="report" value={report} />}
-    {resource.status === "published" && <Link className="text-link" href={"/resource/" + resource.slug}>View resource</Link>}
+    {resource.status === "published" && <Link className="text-link" href={(resource.listing_kind === "skill" ? "/skills/" : "/resource/") + resource.slug}>View {resource.listing_kind}</Link>}
     {resource.status === "hidden" && <Link className="text-link" href={"/account/moderation/preview/" + resource.slug}>Review hidden content</Link>}
     <label className="field">Decision<select name="decision" required defaultValue="">
       <option value="" disabled>Choose a decision</option>
