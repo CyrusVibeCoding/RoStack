@@ -23,7 +23,12 @@ export async function setSocial(collection: Collection, id: string, active: bool
     : await client.from(table).insert({ resource_id: id })
     : await client.from(table).delete().eq("user_id", user.id).eq(target, id);
   if (error && (!active || error.code !== "23505")) {
-    return error.code === "23503" ? "Complete your developer profile first." : "Your change could not be saved.";
+    if (error.code === "23503") return "Complete your developer profile first.";
+    if (active && collection === "following" && error.code === "42501") {
+      const creator = await client.from("creators").select("id").eq("id", user.id).maybeSingle();
+      if (!creator.error && !creator.data) return "Complete your developer profile first.";
+    }
+    return "Your change could not be saved.";
   }
   if (collection !== "following") refresh();
   return null;

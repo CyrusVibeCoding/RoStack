@@ -33,6 +33,7 @@ export function AuthForm({ mode, invalidLink }: { mode: string; invalidLink: boo
       autoComplete="new-password" value={confirm} onChange={setConfirm} required />}
     {login && <label className="ownership"><input name="remember" type="checkbox" defaultChecked /> Remember me</label>}
     {register && <label className="ownership"><input name="terms" type="checkbox" required /><span>I accept the <Link className="underline" href="/auth/terms" target="_blank">RoStack account terms</Link>.</span></label>}
+    {register && <p className="muted text-sm">Your new RoStack account automatically follows @cyrus. You can unfollow anytime.</p>}
     {(state.message || invalidLink) && <p role={state.success ? "status" : "alert"}>{state.message || "This email link is invalid or expired. Request a fresh link."}</p>}
     <button className="button primary" disabled={pending}>{pending ? "Please wait…" : register ? "Create account" : login ? "Sign in" : recovery ? "Send recovery link" : "Update password"}</button>
     <div className="flex flex-wrap gap-3">{login ? <><Link className="text-link" href="/auth/register">Create account</Link><Link className="text-link" href="/auth/recover">Forgot password?</Link></> : <Link className="text-link" href="/auth/login">Back to sign in</Link>}</div>

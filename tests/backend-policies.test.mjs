@@ -21,7 +21,10 @@ create role anon;
 create role authenticated;
 create role service_role bypassrls;
 create schema auth;
-create table auth.users(id uuid primary key, raw_user_meta_data jsonb, created_at timestamptz default now());
+create table auth.users(
+  id uuid primary key, raw_user_meta_data jsonb,
+  email_confirmed_at timestamptz, created_at timestamptz default now()
+);
 create function auth.uid() returns uuid language sql stable as
   $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth to anon,authenticated,service_role;
@@ -165,6 +168,49 @@ assert.equal(await count("public.creator_posts where likes=1"), 1);
 await rejects("insert into public.post_likes(post_id) select id from public.creator_posts", /unique/i);
 await sql("delete from public.post_likes;");
 assert.equal(await count("public.creator_posts where likes=0"), 1);
+
+const signup = "10000000-0000-4000-8000-000000000003";
+const confirmedSignup = "10000000-0000-4000-8000-000000000004";
+const signupTarget = "0dc64bc6-46ce-4fbf-965a-8e294fdefeeb";
+await sql(`
+  reset role;
+  insert into auth.users (id, raw_user_meta_data, email_confirmed_at)
+    values ('${signupTarget}', '{"username":"renamed_signup_target"}', now());
+  update public.profiles set onboarding_complete = true where user_id = '${signupTarget}';
+  update auth.users set email_confirmed_at = now() where id = '${ids.bob}';
+  insert into auth.users (id, raw_user_meta_data) values ('${signup}', '{"username":"signup"}');
+`);
+assert.equal(await count("public.creator_follows"), 0);
+await sql(`
+  update auth.users set email_confirmed_at = now() where id = '${signup}';
+  insert into auth.users (id, raw_user_meta_data, email_confirmed_at)
+    values ('${confirmedSignup}', '{"username":"confirmed_signup"}', now());
+`);
+assert.equal(await count("public.creators where id in ('" + signup + "','" + confirmedSignup + "')"), 0);
+assert.equal(await count("public.creators where username = 'renamed_signup_target' and followers = 2"), 1);
+
+await role("authenticated", confirmedSignup);
+assert.equal(await count("public.creator_follows where creator_id = '" + signupTarget + "'"), 1);
+await rejects(`insert into public.creator_follows (creator_id) values ('${ids.bob}')`);
+await sql(`
+  delete from public.creator_follows where creator_id = '${signupTarget}';
+  update public.profiles set onboarding_complete = true;
+`);
+assert.equal(await count("public.creators where id = '" + confirmedSignup + "' and following = 0"), 1);
+
+await role("authenticated", signup);
+await sql("update public.profiles set onboarding_complete = true;");
+assert.equal(await count("public.creators where id = '" + signup + "' and following = 1"), 1);
+await rejects(`insert into public.creator_follows (creator_id) values ('${signupTarget}')`, /duplicate/i);
+await rejects(`insert into public.creator_follows (creator_id) values ('${signup}')`, /check constraint/i);
+await sql(`
+  delete from public.creator_follows where creator_id = '${signupTarget}';
+  reset role;
+  update auth.users set email_confirmed_at = now() where id in ('${signup}', '${confirmedSignup}');
+`);
+assert.equal(await count("public.creator_follows"), 0);
+assert.equal(await count("public.creators where id = '" + signup + "' and following = 0"), 1);
+assert.equal(await count("public.creators where id = '" + signupTarget + "' and followers = 0"), 1);
 
 console.log("Passed empty catalog, account isolation, storage ownership, publishing, social state, reports and moderation.");
 await db.close();
